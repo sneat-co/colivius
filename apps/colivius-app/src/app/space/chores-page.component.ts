@@ -33,6 +33,7 @@ import { CalendariusSpaceService } from '@sneat/extension-calendarius-ui';
 import { ResponsibilityService } from '@sneat/extension-calendarius-ui/responsibility';
 import {
   IContactusSpaceDbo,
+  IContactWithBrief,
   IContactWithBriefAndSpace,
 } from '@sneat/extension-contactus-contract';
 import { ContactusSpaceContextService } from '@sneat/extension-contactus';
@@ -42,7 +43,6 @@ import {
   IApplyListTemplateResult,
   IListTemplateHappeningLink,
   IListusHappeningExtension,
-  IListusSpaceDbo,
   listusHappeningFields,
 } from '@sneat/extension-listus-contract';
 import {
@@ -268,7 +268,6 @@ export class ChoresPageComponent extends SpaceBaseComponent {
   private readonly currentUserService = inject(SneatUserService);
   private readonly contactusSpace = signal<IIdAndOptionalDbo<IContactusSpaceDbo> | undefined>(undefined);
   private readonly calendariusSpace = signal<IIdAndOptionalDbo<ICalendariusSpaceDbo> | undefined>(undefined);
-  private readonly listusSpace = signal<IIdAndOptionalDbo<IListusSpaceDbo> | undefined>(undefined);
 
   protected readonly showForm = signal(false);
   protected readonly loading = signal(true);
@@ -316,11 +315,7 @@ export class ChoresPageComponent extends SpaceBaseComponent {
       .filter((entry): entry is [string, ChoreBrief] => !!(entry[1] as ChoreBrief).responsibility)
       .map(([id, brief]) => ({ id, brief })),
   );
-  protected readonly householdLists = computed<readonly IListInfo[]>(() =>
-    (this.listusSpace()?.dbo?.listGroups ?? [])
-      .flatMap((group) => group.lists ?? [])
-      .filter((list) => !!list.id),
-  );
+  protected readonly householdLists = signal<readonly IListInfo[]>([]);
 
   constructor() {
     super();
@@ -335,14 +330,14 @@ export class ChoresPageComponent extends SpaceBaseComponent {
       });
     this.spaceIDChanged$.pipe(
       switchMap((spaceID) => {
-        this.listusSpace.set(undefined);
+        this.householdLists.set([]);
         this.listusError.set('');
         if (!spaceID) {
           this.listusLoading.set(false);
           return EMPTY;
         }
         this.listusLoading.set(true);
-        return this.listusSpaceService.watchSpaceModuleRecord(spaceID).pipe(
+        return this.listusSpaceService.watchListInfos(spaceID).pipe(
           catchError(() => {
             this.listusLoading.set(false);
             this.listusError.set('Saved household lists could not be loaded.');
@@ -353,7 +348,7 @@ export class ChoresPageComponent extends SpaceBaseComponent {
       takeUntil(this.destroyed$),
     ).subscribe({
       next: (value) => {
-        this.listusSpace.set(value);
+        this.householdLists.set(value);
         this.listusLoading.set(false);
       },
     });
@@ -569,7 +564,7 @@ export class ChoresPageComponent extends SpaceBaseComponent {
     return this.memberTitle(this.members().find((contact) => contact.id === contactID));
   }
 
-  protected memberTitle(contact?: IContactWithBriefAndSpace): string {
+  protected memberTitle(contact?: IContactWithBrief): string {
     return householdMemberTitle(contact, this.currentUserService.currentUserID);
   }
 
