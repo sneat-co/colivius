@@ -5,12 +5,14 @@ import { BehaviorSubject } from 'rxjs';
 import { ColiviusHomePageComponent } from './colivius-home-page.component';
 
 describe('ColiviusHomePageComponent', () => {
-  it('lists group spaces as households and excludes personal/family spaces', () => {
+  it('lists only housemates groups, preserving other group identities', () => {
     const userState = new BehaviorSubject({
       status: 'authenticated',
       record: {
         spaces: {
-          home1: { type: 'group', title: '12 Oak Street' },
+          home1: { type: 'group', groupKind: 'housemates', title: '12 Oak Street' },
+          friends1: { type: 'group', groupKind: 'friends', title: 'Friday friends' },
+          legacy1: { type: 'group', title: 'Legacy group' },
           family1: { type: 'family', title: 'My family' },
           personal1: { type: 'personal', title: 'Personal' },
         },
@@ -29,5 +31,7 @@ describe('ColiviusHomePageComponent', () => {
     expect(text).toContain('12 Oak Street');
     expect(text).not.toContain('My family');
     expect(text).not.toContain('Personal');
+    expect(text).not.toContain('Friday friends');
+    expect(text).not.toContain('Legacy group');
   });
 });

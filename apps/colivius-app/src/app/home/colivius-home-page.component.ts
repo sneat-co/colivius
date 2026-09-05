@@ -114,7 +114,12 @@ export class ColiviusHomePageComponent {
     const record = this.userState()?.record;
     if (!record) return undefined;
     return Object.entries(record.spaces ?? {})
-      .filter(([, brief]) => brief.type === 'group')
+      .filter(
+        ([, brief]) =>
+          brief.type === 'group' &&
+          'groupKind' in brief &&
+          brief.groupKind === 'housemates',
+      )
       .map(([id, brief]) => ({ id, title: brief.title || 'Household' }))
       .sort((a, b) => a.title.localeCompare(b.title));
   });
