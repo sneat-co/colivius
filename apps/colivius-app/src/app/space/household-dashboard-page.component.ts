@@ -11,12 +11,12 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IIdAndOptionalDbo } from '@sneat/core';
 import { ICalendariusSpaceDbo, IResponsibilityOccurrence, IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
-import { CalendariusSpaceService, HappeningService } from '@sneat/extension-calendarius-ui';
+import { CalendariusSpaceService, ResponsibilityService } from '@sneat/extension-calendarius-ui';
 import { SpaceBaseComponent } from '@sneat/space-components';
 import { ContactusSpaceContextService } from '@sneat/extension-contactus';
 import { IContactusSpaceDbo } from '@sneat/extension-contactus-contract';
 import { zipMapBriefsWithIDs } from '@sneat/space-models';
-import { localDateString } from './chore-contracts';
+import { localMidnightInstant } from './chore-contracts';
 import { EMPTY, forkJoin, map, merge, of, Subject, switchMap } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
 
@@ -34,7 +34,7 @@ import { catchError, takeUntil } from 'rxjs/operators';
     IonSpinner,
     RouterLink,
   ],
-  providers: [CalendariusSpaceService],
+  providers: [CalendariusSpaceService, ResponsibilityService],
   template: `<ion-header
       ><ion-toolbar
         ><ion-title>Household Home</ion-title></ion-toolbar
@@ -94,13 +94,13 @@ import { catchError, takeUntil } from 'rxjs/operators';
 })
 export class HouseholdDashboardPageComponent extends SpaceBaseComponent {
   private readonly calendarius = inject(CalendariusSpaceService);
-  private readonly happenings = inject(HappeningService);
+  private readonly responsibilities = inject(ResponsibilityService);
   private readonly calendariusSpace = signal<IIdAndOptionalDbo<ICalendariusSpaceDbo> | undefined>(undefined);
   private readonly upcoming = signal<Record<string, IResponsibilityOccurrence | undefined>>({});
   private readonly retryChoresRequest = new Subject<void>();
   private readonly contactusSpace = signal<IIdAndOptionalDbo<IContactusSpaceDbo> | undefined>(undefined);
   protected readonly choreProviderAvailable = signal(
-    typeof this.happenings.listResponsibilityOccurrences === 'function',
+    typeof this.responsibilities.listResponsibilityOccurrences === 'function',
   );
   protected readonly choresLoading = signal(true);
   protected readonly choresError = signal('');
@@ -161,14 +161,14 @@ export class HouseholdDashboardPageComponent extends SpaceBaseComponent {
       this.choresLoading.set(false);
       return;
     }
-    const from = localDateString(new Date());
+    const from = localMidnightInstant(new Date());
     const until = new Date();
     until.setDate(until.getDate() + 35);
-    const to = localDateString(until);
+    const to = localMidnightInstant(until);
     this.choresLoading.set(true);
     this.choresError.set('');
     forkJoin(chores.map(([id]) =>
-      this.happenings.listResponsibilityOccurrences(spaceID, id, from, to).pipe(
+      this.responsibilities.listResponsibilityOccurrences(spaceID, id, from, to).pipe(
         map((values) => ({ id, value: values.find((value) => !value.completion), failed: false })),
         catchError(() => of({ id, value: undefined, failed: true })),
       ),

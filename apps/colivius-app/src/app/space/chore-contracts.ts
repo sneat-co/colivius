@@ -8,6 +8,10 @@ export function localDateString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+export function localMidnightInstant(date: Date): string {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
+}
+
 export function activeHouseholdMembers<T extends IContactWithBrief>(
   contacts: readonly T[],
   activeUserIDs: readonly string[],

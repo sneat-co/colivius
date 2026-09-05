@@ -3,6 +3,7 @@ import {
   activeHouseholdMembers,
   assignmentSummary,
   localDateString,
+  localMidnightInstant,
 } from './chore-contracts';
 
 describe('Colivius chore policy', () => {
@@ -32,5 +33,11 @@ describe('Colivius chore policy', () => {
   it('formats a household-local date without a UTC day shift', () => {
     const date = new Date(2026, 8, 5, 23, 30);
     expect(localDateString(date)).toBe('2026-09-05');
+  });
+
+  it('sends a household-local day boundary as an RFC3339 instant', () => {
+    const instant = localMidnightInstant(new Date(2026, 8, 5, 23, 30));
+    expect(instant).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    expect(new Date(instant).toISOString()).toBe(instant);
   });
 });
