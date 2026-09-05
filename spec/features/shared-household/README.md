@@ -63,7 +63,7 @@ No second recurrence/ledger/auth system, generic module launcher, chat, points/l
 
 ### AC: household
 
-Real authenticated create/join persists a group housemates Space, invitations resolve to the same household, and leave preserves account and household. Legacy groups remain valid.
+Real authenticated create/join persists a group housemates Space, invitations resolve to the same household, and leave preserves account and household. Legacy groups remain valid. Reuse Contactus self-removal; preserve its refusal to remove the last member so a household cannot become unreachable. A rejected leave keeps the user in the household and explains the failure.
 ### AC: navigation
 
 Five specified tabs remain reachable on mobile and cold deep links; Bills and Chores are first-class, with no leaked extension names.
@@ -96,6 +96,7 @@ Current source-linked competitor/DIY analysis ranks at most five differentiators
 6. Can the Sneat platform deliver one coherent bill lifecycle faster than a focused competitor? Measure cross-module defects and delivery time; reuse is not assumed mature.
 7. Which pricing unit supports adoption: free household core, household subscription or another model? No price promise before testing.
 8. Future hypotheses: move-in/out, deposits, keys, meter readings, room/asset handover, documents, maintenance, house info, polls and consumables. Preserve household links now; no additional MVP workflow.
+9. How should the final household manager transfer responsibility or close a home? Existing Contactus prevents removal of the last user, but last-manager succession is not resolved by that guard. Do not invent automatic ownership transfer or household deletion in this MVP.
 
 ---
 *This document follows the https://specscore.md/feature-specification*

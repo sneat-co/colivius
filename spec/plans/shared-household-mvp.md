@@ -26,7 +26,7 @@ Use isolated WB worktrees for product presentation, generic Space classification
 **Id:** household-contracts
 
 **Verifies:** shared-household#ac:household
-**Status:** planning
+**Status:** in_progress
 
 Implement generic groupKind in existing shared models/create/read paths, propagate summaries, test absent legacy value, non-group rejection and persisted create/cold reload. Reuse invites/leave with account retention. Coordinate released provider pins with Splitus owner.
 
