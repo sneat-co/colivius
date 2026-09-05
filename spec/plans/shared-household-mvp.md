@@ -57,6 +57,8 @@ Wait for agreed published Splitus/Calendarius/Debtus exports; consume exact cont
 
 Extend Calendarius if the contract audit supports it; reusable rotation plus occurrence completion/history, existing recurrence projection and HTTPS authority. Test weekly sequence, time boundaries, retries, member removal refusal/handling and cross-user visibility.
 
+Compose the shared Contactus selector for fixed and ordered rotating member assignment, filtering to active user-backed household person contacts with the member role and checking Space membership. Reuse or narrowly extract Calendarius schedule controls while keeping pricing and tags out of the chore flow. Integrate the delegated Listus Buy/Do templates through their published happening-link contract: Wednesday shopping adds missing Buy items; Saturday cleaning restores completed Do items; both retain active/extras, avoid duplicates and per-occurrence lists, and use revision-aware retries that never reopen a post-success completion.
+
 ### Task 5: Strategy and Astro landing
 
 **Id:** strategy-landing

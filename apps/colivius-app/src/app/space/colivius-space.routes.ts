@@ -43,14 +43,10 @@ export const coliviusSpaceRoutes: Route[] = [
       {
         path: 'chores',
         loadComponent: () =>
-          import('./provider-pending-page.component').then(
-            (m) => m.ProviderPendingPageComponent,
+          import('./chores-page.component').then(
+            (m) => m.ChoresPageComponent,
           ),
-        data: {
-          title: 'Chores',
-          feature: 'Chores',
-          message: 'Chore setup is not available in this preview yet.',
-        },
+        data: { title: 'Chores' },
       },
       ...calendariusRoutes,
       {

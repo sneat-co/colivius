@@ -10,10 +10,17 @@ import { IonHeader } from '@ionic/angular/ion-header';
 import { IonInput } from '@ionic/angular/ion-input';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonNote } from '@ionic/angular/ion-note';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { SneatAuthStateService } from '@sneat/auth-core';
-import { loadHouseholdDraft, saveHouseholdDraft } from './household-draft';
+import { SpaceService } from '@sneat/space-services';
+import {
+  clearHouseholdDraft,
+  householdCreateRequest,
+  loadHouseholdDraft,
+  saveHouseholdDraft,
+} from './household-draft';
 
 @Component({
   selector: 'colivius-new-household-page',
@@ -30,7 +37,9 @@ import { loadHouseholdDraft, saveHouseholdDraft } from './household-draft';
     IonInput,
     IonButton,
     IonNote,
+    IonSpinner,
   ],
+  providers: [SpaceService],
   template: `
     <ion-header
       ><ion-toolbar
@@ -52,21 +61,20 @@ import { loadHouseholdDraft, saveHouseholdDraft } from './household-draft';
                 [(ngModel)]="title"
                 (ngModelChange)="saveDraft()"
             /></ion-item>
-            @if (providerUnavailable()) {
-              <p data-state="unavailable">
-                <ion-note color="warning"
-                  >Household creation is not available in this preview yet. Your
-                  name is saved in this browser.</ion-note
-                >
+            @if (errorMessage()) {
+              <p data-state="error" role="alert">
+                <ion-note color="danger">{{ errorMessage() }}</ion-note>
               </p>
             }
             <ion-button
               expand="block"
-              [disabled]="!title.trim()"
+              [disabled]="!title.trim() || isSubmitting()"
               (click)="continue()"
-              >{{
-                isAuthenticated() ? 'Create household' : 'Continue to sign in'
-              }}</ion-button
+              >@if (isSubmitting()) {
+                <ion-spinner name="crescent" />
+              } @else {
+                {{ isAuthenticated() ? 'Create household' : 'Continue to sign in' }}
+              }</ion-button
             >
             <ion-button expand="block" fill="clear" routerLink="/home"
               >Cancel</ion-button
@@ -91,18 +99,21 @@ import { loadHouseholdDraft, saveHouseholdDraft } from './household-draft';
 })
 export class NewHouseholdPageComponent {
   private readonly router = inject(Router);
+  private readonly spaceService = inject(SpaceService);
   private readonly authStatus = toSignal(
     inject(SneatAuthStateService).authStatus,
   );
+  private requestID = loadHouseholdDraft()?.requestID;
   protected title = loadHouseholdDraft()?.title ?? '';
-  protected readonly providerUnavailable = signal(false);
+  protected readonly isSubmitting = signal(false);
+  protected readonly errorMessage = signal('');
   protected readonly isAuthenticated = computed(
     () => this.authStatus() === 'authenticated',
   );
 
   protected saveDraft(): void {
-    saveHouseholdDraft({ title: this.title });
-    this.providerUnavailable.set(false);
+    saveHouseholdDraft({ title: this.title, requestID: this.requestID });
+    this.errorMessage.set('');
   }
 
   protected continue(): void {
@@ -119,7 +130,28 @@ export class NewHouseholdPageComponent {
       });
       return;
     }
-    // Creating type=group without groupKind=housemates would lose the product invariant.
-    this.providerUnavailable.set(true);
+    this.requestID ||= crypto.randomUUID();
+    this.saveDraft();
+    this.isSubmitting.set(true);
+    const request = householdCreateRequest({
+      requestID: this.requestID,
+      title: this.title,
+    });
+    this.spaceService.createSpace(request).subscribe({
+      next: (space) => {
+        clearHouseholdDraft();
+        void this.router.navigate(['/space', 'group', space.id, 'home'], {
+          replaceUrl: true,
+        });
+      },
+      error: (error: unknown) => {
+        this.isSubmitting.set(false);
+        this.errorMessage.set(
+          error instanceof Error
+            ? error.message
+            : 'We could not create your household. Please try again.',
+        );
+      },
+    });
   }
 }

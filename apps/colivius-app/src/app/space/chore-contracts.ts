@@ -1,0 +1,26 @@
+import type { IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
+import type { IContactWithBrief } from '@sneat/extension-contactus-contract';
+
+export function activeHouseholdMembers<T extends IContactWithBrief>(
+  contacts: readonly T[],
+  activeUserIDs: readonly string[],
+): readonly T[] {
+  const active = new Set(activeUserIDs);
+  return contacts.filter(
+    (contact) =>
+      contact.brief.type === 'person' &&
+      !!contact.brief.userID &&
+      active.has(contact.brief.userID) &&
+      contact.brief.roles?.includes('member'),
+  );
+}
+
+export function assignmentSummary(
+  spec: IScheduledResponsibilitySpec,
+  titleByID: (contactID: string) => string,
+): string {
+  const names = spec.assignment.rosterContactIDs.map(titleByID);
+  return spec.assignment.mode === 'rotating'
+    ? `Rotates: ${names.join(' → ')} → …`
+    : `Assigned to ${names[0] ?? 'a housemate'}`;
+}

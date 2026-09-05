@@ -33,8 +33,9 @@ See [competitive strategy](strategy.md) for current evidence, counterexamples an
 4. “Add/invite housemates.” Membership and invitation infrastructure establish real members; an invitation alone is not proof of acceptance. Both actors see the household.
 5. A recurring electricity obligation is created using Splitus and a Calendarius happening, split between members. Bills shows the payer, due date, expected/actual amount and shares. Payment and amount-change state remain distinct. Debtus supplies balances and settlement.
 6. A weekly bathroom chore rotates among selected active members. Chores shows whose turn it is, due date, description and completion/history; completion persists once under retry. The next assignment follows a documented schedule policy, not browser-local state.
-7. With no additional copying or refresh, upcoming bill/chore information appears on Home and relevant happenings appear in Calendar.
-8. Epilogues: one user closes and reopens the app; persisted data reloads from URL/account/Space. Another leaves the household: their account survives and the home/history is retained. No silent debt forgiveness or reassignment of historical obligations. Full move-out settlement/keys/deposits are later scope.
+7. A Wednesday shopping happening applies missing Buy-template items to the household's existing shopping list. A Saturday cleaning happening restores completed Do-template items to its existing task list. Active items and household extras remain untouched, no occurrence-specific list is created, and retry never reopens an item completed after the first successful response.
+8. With no additional copying or refresh, upcoming bill/chore information appears on Home and relevant happenings appear in Calendar.
+9. Epilogues: one user closes and reopens the app; persisted data reloads from URL/account/Space. Another leaves the household: their account survives and the home/history is retained. No silent debt forgiveness or reassignment of historical obligations. Full move-out settlement/keys/deposits are later scope.
 
 ### Navigation and flow map
 
@@ -47,13 +48,15 @@ Household tabs: **Home | Bills | Chores | Calendar | More**. Home prioritizes up
 - Product repo `sneat-co/colivius`: Angular/Ionic/Capacitor composition and opinionated presentation; Astro marketing using `@sneat/astro`. Cloudflare serves one assembled origin with landing `/` and root-mounted application deep links.
 - Spaceus/Core owns `type=group`, generic `groupKind` metadata, membership lifecycle and authorization. Recovered approved kinds: general, friends, event, housemates. No new top-level Space type and no personal-root household records.
 - Splitus owns bills and allocation; Debtus owns money, balances and settlement; Calendarius owns recurrence and happenings. Colivius composes their published contracts, never imports another backend implementation.
-- Calendarius is the first candidate owner for reusable rotating responsibility and occurrence completion, subject to contract review. Colivius adds no recurrence engine.
+- Calendarius owns reusable scheduled responsibility, rotation and occurrence completion. Colivius adds no recurrence engine.
 - Contactius user concepts reuse the existing internally named Contactus packages (people/providers/invitations). Listus supplies Shopping; Assetus and Budgetus are later optional depth. No renaming internal extensions.
+- Chore assignees use the shared Contactus member selector, filtered to active user-backed household person contacts with the member role and verified against Space membership. Any selector change remains reusable; Colivius does not introduce a private member picker.
+- Listus chore templates link one persistent household list to a happening. A one-click action adds missing active template items or restores completed template items without duplicates, preserves active and extra household items, never creates a list per occurrence, and remains retry-safe when an item is checked after a successful response. Initial templates are Buy (household supplies) and Do (preparation/cleanup).
 - Clients read membership-gated Firestore; all mutations use existing Sneat Go HTTPS endpoints. Sneat Go remains composition/wiring only.
 
 ### Coordination evidence, 5 September 2026
 
-The active “Resume Debtus Splitus work” owner confirmed extraction and recurrence APIs are unfinished. Active financial worktree: `debtus/.worktrees/splitus-ledger-boundary-20260905`; Colivius does not edit it. Recovered source plans live in the Backstage `splitus-financial-authority-20260902` worktree, including `spec/plans/splitus-housemates-utilities.md`. The owner explicitly assigned generic groupKind implementation to this effort; provider versions will be reported back for consumption. Core capability reservations were reported published as sneat-core-modules v0.71.0; dependency pins require remote/source verification before use. No finalized recurrence exports are assumed.
+The active “Resume Debtus Splitus work” owner confirmed extraction and recurrence APIs are unfinished. Active financial worktree: `debtus/.worktrees/splitus-ledger-boundary-20260905`; Colivius does not edit it. Recovered source plans live in the Backstage `splitus-financial-authority-20260902` worktree, including `spec/plans/splitus-housemates-utilities.md`. The owner explicitly assigned generic groupKind implementation to this effort; provider versions will be reported back for consumption. Generic groupKind was published in sneat-core-modules v0.72.0 from verified source; consumer package pins still require their own release receipt. No finalized recurrence exports are assumed.
 
 ### Explicit non-goals
 
@@ -73,6 +76,9 @@ Recurring electricity shows due/payer/shares, expected versus actual amounts, De
 ### AC: chores
 
 Weekly selected-member rotation, due date/time, completion and history persist via reusable platform endpoints with membership checks and retry safety.
+### AC: happening list templates
+
+A Wednesday shopping happening adds missing Buy-template items to its existing household list; a Saturday cleaning happening restores completed Do-template items to its existing list. Existing active and extra items remain, no duplicates or per-occurrence lists are created, and a retry does not reopen an item completed after the first successful response.
 ### AC: dashboard
 
 Home and Calendar derive upcoming household bill/chore happenings without a second copy or recurrence engine.

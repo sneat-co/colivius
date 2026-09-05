@@ -1,0 +1,336 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonCard } from '@ionic/angular/ion-card';
+import { IonCardContent } from '@ionic/angular/ion-card-content';
+import { IonChip } from '@ionic/angular/ion-chip';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonSegment } from '@ionic/angular/ion-segment';
+import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
+import { IonSelect } from '@ionic/angular/ion-select';
+import { IonSelectOption } from '@ionic/angular/ion-select-option';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTextarea } from '@ionic/angular/ion-textarea';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
+import { IIdAndOptionalDbo } from '@sneat/core';
+import {
+  ICalendariusSpaceDbo,
+  IHappeningBrief,
+  IResponsibilityOccurrence,
+  IScheduledResponsibilitySpec,
+} from '@sneat/extension-calendarius-contract';
+import {
+  CalendariusSpaceService,
+  HappeningService,
+} from '@sneat/extension-calendarius-ui';
+import {
+  IContactusSpaceDbo,
+  IContactWithBriefAndSpace,
+} from '@sneat/extension-contactus-contract';
+import { ContactusSpaceContextService } from '@sneat/extension-contactus';
+import { ContactsSelectorService } from '@sneat/extension-contactus-ui';
+import { SpaceBaseComponent } from '@sneat/space-components';
+import { zipMapBriefsWithIDs } from '@sneat/space-models';
+import {
+  activeHouseholdMembers,
+  assignmentSummary,
+} from './chore-contracts';
+
+type ChoreBrief = IHappeningBrief & {
+  readonly responsibility?: IScheduledResponsibilitySpec;
+};
+
+@Component({
+  selector: 'colivius-chores-page',
+  imports: [
+    FormsModule,
+    IonButton,
+    IonCard,
+    IonCardContent,
+    IonChip,
+    IonContent,
+    IonHeader,
+    IonInput,
+    IonItem,
+    IonLabel,
+    IonList,
+    IonNote,
+    IonSegment,
+    IonSegmentButton,
+    IonSelect,
+    IonSelectOption,
+    IonSpinner,
+    IonTextarea,
+    IonTitle,
+    IonToolbar,
+  ],
+  providers: [CalendariusSpaceService, ContactsSelectorService],
+  template: `
+    <ion-header><ion-toolbar><ion-title>Chores</ion-title></ion-toolbar></ion-header>
+    <ion-content class="ion-padding">
+      <main class="chores">
+        <section class="intro">
+          <div>
+            <p class="eyebrow">Fair responsibility, on repeat</p>
+            <h1>Whose turn is it?</h1>
+          </div>
+          <ion-button size="small" (click)="showForm.set(!showForm())">
+            {{ showForm() ? 'Close' : 'Add chore' }}
+          </ion-button>
+        </section>
+
+        @if (!providerAvailable()) {
+          <ion-card data-state="unavailable"><ion-card-content>
+            <h2>Chores are temporarily unavailable</h2>
+            <p>Please try again later.</p>
+          </ion-card-content></ion-card>
+        } @else {
+          @if (showForm()) {
+            <ion-card><ion-card-content>
+              <h2>New repeating chore</h2>
+              <ion-list>
+                <ion-item><ion-input label="Chore" labelPlacement="stacked" placeholder="Bathroom cleaning" [(ngModel)]="title" /></ion-item>
+                <ion-item><ion-textarea label="Notes (optional)" labelPlacement="stacked" autoGrow [(ngModel)]="description" /></ion-item>
+                <ion-item>
+                  <ion-select label="Repeats every" labelPlacement="stacked" [(ngModel)]="weekday">
+                    @for (day of weekdays; track day.value) {
+                      <ion-select-option [value]="day.value">{{ day.label }}</ion-select-option>
+                    }
+                  </ion-select>
+                </ion-item>
+                <ion-item><ion-input type="date" label="Starting" labelPlacement="stacked" [(ngModel)]="firstDate" /></ion-item>
+                <ion-item><ion-input type="time" label="Due at" labelPlacement="stacked" [(ngModel)]="startTime" /></ion-item>
+              </ion-list>
+              <ion-segment [(ngModel)]="mode" aria-label="Assignment">
+                <ion-segment-button value="rotating"><ion-label>Rotate turns</ion-label></ion-segment-button>
+                <ion-segment-button value="fixed"><ion-label>Same person</ion-label></ion-segment-button>
+              </ion-segment>
+              <div class="people">
+                <ion-button fill="outline" size="small" (click)="chooseMembers()">
+                  {{ roster().length ? 'Change housemates' : 'Choose housemates' }}
+                </ion-button>
+                @for (person of roster(); track person.id; let turn = $index) {
+                  <ion-chip>{{ mode === 'rotating' ? (turn + 1) + '. ' : '' }}{{ person.brief.title }}</ion-chip>
+                }
+              </div>
+              @if (mode === 'rotating' && roster().length > 1) {
+                <p class="turn-preview">Turns repeat in this order, starting with {{ roster()[0].brief.title }}.</p>
+              }
+              @if (formError()) { <ion-note color="danger" role="alert">{{ formError() }}</ion-note> }
+              <ion-button expand="block" [disabled]="!canSave() || saving()" (click)="save()">
+                @if (saving()) { <ion-spinner name="crescent" /> } @else { Save chore }
+              </ion-button>
+            </ion-card-content></ion-card>
+          }
+
+          @if (loading()) {
+            <ion-card data-state="loading"><ion-card-content><ion-spinner name="crescent" /> Loading chores…</ion-card-content></ion-card>
+          } @else if (loadError()) {
+            <ion-card data-state="error"><ion-card-content><ion-note color="danger">{{ loadError() }}</ion-note></ion-card-content></ion-card>
+          } @else if (!chores().length) {
+            <ion-card data-state="empty"><ion-card-content><h2>No chores yet</h2><p>Add a repeating responsibility and choose who takes each turn.</p></ion-card-content></ion-card>
+          } @else {
+            @for (chore of chores(); track chore.id) {
+              <ion-card><ion-card-content>
+                <h2>{{ chore.brief.title }}</h2>
+                <p>{{ assignmentSummary(chore.brief.responsibility) }}</p>
+                @if (occurrences()[chore.id]; as occurrence) {
+                  <p><strong>{{ occurrence.ref.date }}</strong> · {{ contactTitle(occurrence.assignedContactID) }}</p>
+                  <ion-button size="small" [disabled]="!!occurrence.completion || completing() === occurrence.ref.date + ':' + occurrence.ref.slotID" (click)="complete(occurrence)">
+                    {{ occurrence.completion ? 'Completed' : 'Mark done' }}
+                  </ion-button>
+                } @else {
+                  <ion-note>No upcoming turn in the next 35 days.</ion-note>
+                }
+              </ion-card-content></ion-card>
+            }
+          }
+        }
+      </main>
+    </ion-content>
+  `,
+  styles: `
+    .chores { max-width: 48rem; margin: 0 auto; }
+    .intro { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+    .eyebrow { color: var(--ion-color-primary); font-weight: 700; margin-bottom: .2rem; }
+    h1, h2 { margin-top: 0; }
+    .people { margin: 1rem 0 .4rem; }
+    .turn-preview { color: var(--ion-color-medium-shade); font-size: .9rem; }
+    ion-spinner { margin-right: .5rem; }
+  `,
+})
+export class ChoresPageComponent extends SpaceBaseComponent {
+  private readonly happeningService = inject(HappeningService);
+  private readonly calendariusSpaceService = inject(CalendariusSpaceService);
+  private readonly selector = inject(ContactsSelectorService);
+  private readonly contactusSpace = signal<IIdAndOptionalDbo<IContactusSpaceDbo> | undefined>(undefined);
+  private readonly calendariusSpace = signal<IIdAndOptionalDbo<ICalendariusSpaceDbo> | undefined>(undefined);
+
+  protected readonly showForm = signal(false);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly formError = signal('');
+  protected readonly saving = signal(false);
+  protected readonly completing = signal('');
+  protected readonly roster = signal<readonly IContactWithBriefAndSpace[]>([]);
+  protected readonly occurrences = signal<Record<string, IResponsibilityOccurrence | undefined>>({});
+  protected title = '';
+  protected description = '';
+  protected weekday: IScheduledResponsibilitySpec['weekday'] = 'sa';
+  protected firstDate = new Date().toISOString().slice(0, 10);
+  protected startTime = '10:00';
+  protected mode: 'fixed' | 'rotating' = 'rotating';
+  protected readonly weekdays = [
+    { value: 'mo', label: 'Monday' }, { value: 'tu', label: 'Tuesday' },
+    { value: 'we', label: 'Wednesday' }, { value: 'th', label: 'Thursday' },
+    { value: 'fr', label: 'Friday' }, { value: 'sa', label: 'Saturday' },
+    { value: 'su', label: 'Sunday' },
+  ] as const;
+  protected readonly providerAvailable = signal(
+    typeof this.happeningService.createScheduledResponsibility === 'function',
+  );
+  protected readonly members = computed(() => {
+    const contacts = this.contactusSpace()?.dbo?.contacts;
+    return contacts ? zipMapBriefsWithIDs(contacts) : [];
+  });
+  protected readonly chores = computed(() =>
+    Object.entries(this.calendariusSpace()?.dbo?.recurringHappenings ?? {})
+      .filter((entry): entry is [string, ChoreBrief] => !!(entry[1] as ChoreBrief).responsibility)
+      .map(([id, brief]) => ({ id, brief })),
+  );
+  protected readonly canSave = computed(() =>
+    !!this.title.trim() && !!this.firstDate && !!this.startTime &&
+    this.roster().length > 0 && (this.mode === 'rotating' || this.roster().length === 1),
+  );
+
+  constructor() {
+    super();
+    const contactContext = new ContactusSpaceContextService(
+      this.destroyed$, this.spaceIDChanged$, this.spaceDboChanged$,
+    );
+    contactContext.contactusSpaceContext$.subscribe(this.contactusSpace.set);
+    this.spaceIDChanged$.subscribe((spaceID) => {
+      if (!spaceID || !this.providerAvailable()) return;
+      this.loading.set(true);
+      this.calendariusSpaceService.watchSpaceModuleRecord(spaceID).subscribe({
+        next: (value) => {
+          this.calendariusSpace.set(value);
+          this.loading.set(false);
+          this.loadOccurrences(spaceID);
+        },
+        error: (error: unknown) => {
+          this.loading.set(false);
+          this.loadError.set(error instanceof Error ? error.message : 'Chores could not be loaded.');
+        },
+      });
+    });
+  }
+
+  protected async chooseMembers(): Promise<void> {
+    const space = this.$space();
+    if (!space) return;
+    const activeMembers = activeHouseholdMembers(this.members(), this.$space()?.dbo?.userIDs ?? []);
+    const selected = await this.selector.selectMultipleContacts({
+      selectedItems: this.roster(),
+      items: signal(activeMembers.map((contact) => ({ ...contact, space }))),
+      max: this.mode === 'fixed' ? 1 : undefined,
+      componentProps: {
+        space,
+        contactRole: 'member',
+        contactType: 'person',
+        okButtonLabel: 'Use this order',
+      },
+    });
+    if (selected) this.roster.set(selected);
+  }
+
+  protected save(): void {
+    const spaceID = this.$spaceID();
+    if (!spaceID || !this.canSave()) return;
+    this.saving.set(true);
+    this.formError.set('');
+    this.happeningService.createScheduledResponsibility({
+      spaceID,
+      requestID: crypto.randomUUID(),
+      spec: {
+        title: this.title.trim(),
+        description: this.description.trim() || undefined,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        firstDate: this.firstDate,
+        weekday: this.weekday,
+        startTime: this.startTime,
+        assignment: {
+          mode: this.mode,
+          rosterContactIDs: this.roster().map((contact) => contact.id),
+        },
+      },
+    }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.showForm.set(false);
+        this.title = '';
+        this.description = '';
+        this.roster.set([]);
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.formError.set(error instanceof Error ? error.message : 'The chore could not be saved.');
+      },
+    });
+  }
+
+  private loadOccurrences(spaceID: string): void {
+    const from = new Date().toISOString().slice(0, 10);
+    const until = new Date();
+    until.setDate(until.getDate() + 35);
+    const to = until.toISOString().slice(0, 10);
+    for (const chore of this.chores()) {
+      this.happeningService.listResponsibilityOccurrences(spaceID, chore.id, from, to).subscribe({
+        next: (items) => this.occurrences.update((current) => ({
+          ...current,
+          [chore.id]: items.find((item) => !item.completion) ?? items[0],
+        })),
+        error: () => this.occurrences.update((current) => ({ ...current, [chore.id]: undefined })),
+      });
+    }
+  }
+
+  protected complete(occurrence: IResponsibilityOccurrence): void {
+    const spaceID = this.$spaceID();
+    if (!spaceID) return;
+    const key = occurrence.ref.date + ':' + occurrence.ref.slotID;
+    this.completing.set(key);
+    this.happeningService.completeResponsibilityOccurrence({
+      spaceID, requestID: crypto.randomUUID(), ref: occurrence.ref,
+    }).subscribe({
+      next: () => {
+        this.completing.set('');
+        this.occurrences.update((current) => ({
+          ...current,
+          [occurrence.ref.happeningID]: undefined,
+        }));
+      },
+      error: (error: unknown) => {
+        this.completing.set('');
+        this.loadError.set(error instanceof Error ? error.message : 'Completion could not be saved.');
+      },
+    });
+  }
+
+  protected contactTitle(contactID?: string): string {
+    if (!contactID) return 'Needs reassignment';
+    return this.members().find((contact) => contact.id === contactID)?.brief.title ?? 'Housemate';
+  }
+
+  protected assignmentSummary(spec?: IScheduledResponsibilitySpec): string {
+    if (!spec) return '';
+    return assignmentSummary(spec, (id) => this.contactTitle(id));
+  }
+}
