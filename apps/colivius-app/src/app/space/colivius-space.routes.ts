@@ -8,12 +8,14 @@ import { provideListus } from '@sneat/extension-listus-runtime';
 import { listusRoutes } from '@sneat/extension-listus-ui';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
 import { SpaceService } from '@sneat/space-services';
+import { ClassName } from '@sneat/ui';
 import { HouseholdTabsComponent } from './household-tabs.component';
 
 export const coliviusSpaceRoutes: Route[] = [
   {
     path: '',
     providers: [
+      { provide: ClassName, useValue: 'ColiviusHouseholdSpace' },
       SpaceComponentBaseParams,
       SpaceService,
       ...provideContactus(),
