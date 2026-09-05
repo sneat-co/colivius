@@ -38,13 +38,29 @@ Legend: **●** prominently supported and central; **○** supported but seconda
 | FlatFlow | ● / ● / ○ | ● instances | ● / ● | ● / ● | maintenance, laundry, reminders | transitions ? | web/mobile claims; free + $12.99/mo household Plus |
 | Splitwise | ● / ● / ● exceptional | ● | — | — | expense groups only | add people; group continuity, home handover ? | web+iOS+Android; capped free + Pro |
 | Tricount | ● / ● / ● | ? | — | — | tally/group only | removal retains settlement | web/iOS/Android; no monthly fee |
-| Settle Up | ● / ● / ● exceptional | ● | — | — | expense group only | ? | web/iOS/Android; free/paid details vary |
+| Settle Up | ● / ● / ● exceptional | ● | — | — | expense group only | disable departed members for future transactions; retain history/debts | web/iOS/Android; Premium or one-time Group Premium |
 | Nipto | — | — | ● / assignment; rotation ? | — | rewards, stats, Alexa | household team | iOS/Android; free + Premium |
 | Sweepy | — | — | ● exceptional / auto-distribution | — | rooms, cleanliness, daily plans | household sync | iOS/Android; free + subscription |
 | Tody | — | — | ● exceptional / ● | — | rooms, dueness, FairShare | multiple homes; member transitions ? | iOS/Android; free + $9.99/y and shared $25+/y |
 | DIY stack | Splitwise etc. exceptional | tool-dependent | Todoist/Reminders flexible/manual | Google/Apple exceptional | Notes/docs/spreadsheet arbitrary | manual and brittle | usually already installed; mixed free/subscription |
 
 No reviewed product source established deep support for deposits, keys, room handover, final meter readings, responsibility transfer and history-preserving member replacement as one workflow. Contacts/assets/documents/rooms were also rarely prominent. These dimensions should remain **unknown pending product trials**, not scored as competitor failures.
+
+### Counterevidence to the lifecycle thesis
+
+Settle Up already lets users exclude departed members from future expenses while retaining history/debts, supports group pricing, and rewards invitations. Tricount documents participant removal with retained settlement ability (its help page notes an Android-only limitation). Therefore neither preserved financial history nor invitation-driven growth is exclusive to Colivius. The proposed opening must join **financial and non-financial responsibility** through a member transition, and outperform these existing behaviors. [Settle Up tips](https://settleup.io/tips) · [Tricount participant handling](https://help.tricount.com/articles/how-can-i-manage-my-tricounts-and-expenses).
+
+### Specialist depth and switching threshold
+
+| Workflow | Why a specialist may win | Required Colivius response |
+|---|---|---|
+| Enter an expense | Splitwise supports percentages/shares and default splits; Tricount supports editable shares/amounts; Settle Up preselects the payer. | A fast equal-split path, reusable household shares, visible payer and edit/history. Measure actual entry time, not feature count. |
+| Recurring rent | Splitwise already lists recurring expenses; Settle Up auto-generates and notifies. | Due obligation, expected versus actual amount and settlement must remain connected. Recurrence alone is not a wedge. |
+| Settle | Specialists already calculate balances and reduce transfers; Settle Up also allows direct-debt mode. | Correct, understandable Debtus authority, payment recording and currency-separated balances. Do not build payment rails. |
+| Reporting | Splitwise Pro adds charts/search/receipt features; Tricount links automatic capture to its card offering. | Focus on household month activity. Do not compete on card acquisition, travel currency or receipt automation. |
+| Trust and adoption | Existing housemates already recognize the app and have history there. | A demonstrable recurring-bill improvement must justify one more invitation; account reuse is insufficient on its own. |
+
+Sources: [Splitwise capabilities](https://www.splitwise.com/), [Settle Up workflows](https://settleup.io/tips), [Tricount expense management](https://help.tricount.com/articles/how-can-i-manage-my-tricounts-and-expenses). Payment integration is claimed by Splitwise; exact methods and country availability need checking for a launch market. No general EU payment availability is assumed.
 
 ## The DIY household stack
 
@@ -74,7 +90,7 @@ Strategic choice: **B, a shared-home operating layer**, is more defensible than 
 
 ## Ranked structural differentiators
 
-1. **The household continues when housemates change.** User value: join/leave without losing the home or rewriting everything. Gap: complete transition flow not evidenced in reviewed direct products. Sneat rationale: persistent spaces, membership/invites, Debtus and recurring happenings can plausibly support it. Copy difficulty: effective-dated relationships across finance, tasks and permissions are deeper than UI. **MVP:** establish persistent household identity and clean membership boundaries; full move-out later. Message: “Your household keeps running when someone moves in or out.”
+1. **The household continues when housemates change.** User value: join/leave without losing the home or rewriting everything. Gap: complete cross-domain transition flow not evidenced in reviewed direct products; Settle Up and Tricount already preserve important financial continuity. Sneat rationale: persistent spaces, membership/invites, Debtus and recurring happenings can plausibly support it. Copy difficulty: effective-dated relationships across finance, tasks and permissions are deeper than UI. **MVP:** establish persistent household identity and clean membership boundaries; full move-out later. Message: “Your household keeps running when someone moves in or out.”
 2. **Recurring obligations connect schedule, payer, split and settlement.** User value: one electricity obligation answers what is due, who pays, who owes and whether it settled. Gap: competitors often offer recurring expense generation or calendars, but evidence of a linked lifecycle is weak. Sneat rationale: Splitus + Calendarius + Debtus. Copy difficulty: cross-domain state and history. **MVP:** yes; this is the wedge. Message: “Every recurring bill stays connected from due date to settlement.”
 3. **Responsibility follows membership and time.** User value: rotations name the right current person, retain completion history and adapt when a member joins/leaves. Gap: rotation is already table stakes; membership-aware reassignment is the differentiator. Sneat rationale: Calendarius recurrence plus space members. Copy difficulty: medium; defensible only as part of the household model. **MVP:** rotation and history yes; automatic transition handling later. Message: “Everyone knows whose turn it is, and the rota adapts as the household changes.”
 4. **One household timeline explains what happened.** User value: this month’s bills, settlements, chores and events form an auditable story, reducing arguments/admin. Gap: specialists hold separate histories; broad apps often expose module lists. Sneat rationale: event/activity data across extensions. Copy difficulty: medium-high if relationships and permissions are preserved. **MVP:** a focused Home view and month activity, not a universal feed. Message: “See what was due, done and settled across the household.”
