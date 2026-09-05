@@ -1,0 +1,71 @@
+---
+import '../styles/global.css';
+import SharedLayout from '@sneat/astro/layouts/BaseLayout.astro';
+import type { SiteMeta, SiteChrome } from '@sneat/astro/config';
+import { i18n } from '../i18n';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Colivius — Shared living, made simple',
+  description = 'Keep recurring household bills, rotating chores and shared dates clear for everyone you live with.',
+} = Astro.props;
+
+const site: SiteMeta = {
+  name: 'Colivius',
+  url: 'https://colivius.com',
+  description,
+  companyUrl: 'https://sneat.co',
+  favicon: '/favicon.svg',
+  themeColor: '#165b4c',
+  appRoutes: ['/home', '/new-household', '/join', '/space'],
+};
+
+const chrome: SiteChrome = {
+  brand: 'Colivius',
+  nav: [
+    { href: '#bills', label: 'Bills' },
+    { href: '#chores', label: 'Chores' },
+    { href: '#shared-home', label: 'Shared home' },
+  ],
+  cta: { href: '/home', label: 'Open Colivius', labelShort: 'Open' },
+  footer: {
+    tagline: 'Shared living, made simple.',
+    groups: [
+      { title: 'Start', links: [
+        { href: '/new-household', label: 'Create a household' },
+        { href: '/join', label: 'Join a household' },
+      ] },
+    ],
+    owner: 'Colivius',
+    ecosystemHref: 'https://sneat.co',
+    ecosystemLabel: 'Colivius by Sneat Co.',
+  },
+  a11y: {
+    skipToContent: 'Skip to content',
+    brandHome: 'Colivius home',
+    primaryNav: 'Primary navigation',
+  },
+};
+---
+
+<SharedLayout
+  i18n={i18n}
+  site={site}
+  chrome={chrome}
+  locale="en"
+  title={title}
+  description={description}
+  siteDescription={description}
+  langLabel="Language"
+>
+  <Fragment slot="head">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;display=swap" rel="stylesheet" />
+  </Fragment>
+  <slot />
+</SharedLayout>

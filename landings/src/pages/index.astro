@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const features = [
+  { id: 'bills', number: '01', title: 'Bills', status: 'MVP preview', text: 'See what is coming up, who paid, and what each housemate owes. Recurring household bills are the starting point.' },
+  { id: 'chores', number: '02', title: 'Rotating chores', status: 'Planned for MVP', text: 'Keep the rota fair and visible, with the current person, due date and completion history in one place.' },
+  { id: 'calendar', number: '03', title: 'Household calendar', status: 'Planned for MVP', text: 'Bring bill dates, chores and shared household happenings into a calendar everyone can understand.' },
+  { id: 'shopping', number: '04', title: 'Shared shopping', status: 'Planned', text: 'Keep the household list close to the people, expenses and routines it supports.' },
+];
+---
+
+<BaseLayout>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Colivius</p>
+      <h1>Shared living,<br /><em>made simple.</em></h1>
+      <p class="lede">See what is due, who pays, and what each housemate owes—every month. Keep rotating chores and shared dates clear too.</p>
+      <div class="actions">
+        <a class="button primary" href="/new-household">Create a household</a>
+        <a class="button secondary" href="/join">Join a household</a>
+      </div>
+      <p class="preview-note">Colivius is in early development. These workflows are an MVP preview.</p>
+    </div>
+
+    <div class="home-preview" aria-label="Example Colivius household overview">
+      <div class="preview-top">
+        <span>Example household</span><strong>This month</strong>
+      </div>
+      <article class="focus-card bill-card">
+        <div><span class="card-label">Next recurring bill</span><h2>Electricity</h2></div>
+        <div class="amount">€84.60<small>due 12 Sep</small></div>
+        <div class="people"><span>Payer: Alex</span><span>Split 3 ways</span></div>
+      </article>
+      <article class="focus-card chore-card">
+        <div class="chore-icon" aria-hidden="true">↻</div>
+        <div><span class="card-label">This week’s chore</span><h2>Bathroom cleaning</h2><p>Bob’s turn · Sunday</p></div>
+        <span class="next">Alice next</span>
+      </article>
+      <p class="example-label">Illustrative example</p>
+    </div>
+  </section>
+
+  <section class="promise" id="shared-home">
+    <p class="eyebrow">One persistent household</p>
+    <h2>The home keeps its rhythm,<br />even when housemates change.</h2>
+    <p>Colivius is designed so bills, responsibilities and shared dates belong to the household, while members keep their own accounts when they join or leave.</p>
+  </section>
+
+  <section class="feature-section" aria-labelledby="features-title">
+    <div class="section-intro">
+      <p class="eyebrow">The focused first release</p>
+      <h2 id="features-title">What Colivius is bringing together</h2>
+    </div>
+    <div class="feature-list">
+      {features.map((feature) => (
+        <article class="feature" id={feature.id}>
+          <span class="feature-number">{feature.number}</span>
+          <div><h3>{feature.title}</h3><p>{feature.text}</p></div>
+          <span class="status">{feature.status}</span>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="final-cta">
+    <div><p class="eyebrow">Start together</p><h2>Make the next bill simpler.</h2></div>
+    <div class="actions">
+      <a class="button light" href="/new-household">Create a household</a>
+      <a class="text-link" href="/join">Have an invite? Join here <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</BaseLayout>
