@@ -35,6 +35,8 @@ See [competitive strategy](strategy.md) for current evidence, counterexamples an
 6. A weekly bathroom chore rotates among selected active members. Chores shows whose turn it is, due date, description and completion/history; completion persists once under retry. The next assignment follows a documented schedule policy, not browser-local state.
 7. With no additional copying or refresh, upcoming bill/chore information appears on Home and relevant happenings appear in Calendar.
 8. Epilogues: one user closes and reopens the app; persisted data reloads from URL/account/Space. Another leaves the household: their account survives and the home/history is retained. No silent debt forgiveness or reassignment of historical obligations. Full move-out settlement/keys/deposits are later scope.
+9. “It should copy/restore items into ‘To buy’ list from list template. Idea is that user able to create list of regular items they buy and add it with 1 click before going shopping.” Alice opens Wednesday groceries and explicitly applies its regular-items template to one ongoing To buy list. Missing Milk and Bread are added, completed matches are restored, active matches and unrelated extras remain, and duplicates are not created. A retry of the same request does not reopen an item completed after the first successful apply; a later deliberate click may restore it again.
+10. “It can be ‘To buy’ or ‘To Do’ lists. For example Saturday cleaning / Kitchen sink / Toilet.” The same reusable flow applies a template to an ongoing To Do list. Cancelling changes nothing; failure leaves the action reachable and shows recovery feedback. Checklist state does not automatically complete a chore.
 
 ### Navigation and flow map
 
@@ -49,6 +51,7 @@ Household tabs: **Home | Bills | Chores | Calendar | More**. Home prioritizes up
 - Splitus owns bills and allocation; Debtus owns money, balances and settlement; Calendarius owns recurrence and happenings. Colivius composes their published contracts, never imports another backend implementation.
 - Calendarius is the first candidate owner for reusable rotating responsibility and occurrence completion, subject to contract review. Colivius adds no recurrence engine.
 - Contactius user concepts reuse the existing internally named Contactus packages (people/providers/invitations). Listus supplies Shopping; Assetus and Budgetus are later optional depth. No renaming internal extensions.
+- Listus owns reusable same-Space list templates and an explicit idempotent apply operation. Calendarius happenings hold only validated related references/actions; Calendarius never copies list items or schedules template application.
 - Clients read membership-gated Firestore; all mutations use existing Sneat Go HTTPS endpoints. Sneat Go remains composition/wiring only.
 
 ### Coordination evidence, 5 September 2026
@@ -58,6 +61,7 @@ The active “Resume Debtus Splitus work” owner confirmed extraction and recur
 ### Explicit non-goals
 
 No second recurrence/ledger/auth system, generic module launcher, chat, points/leaderboards, payment rails/bank integrations, full budgeting, maintenance workflow, document management, sophisticated assets, deposits/keys/inventory/meter-photo move-out workflows or broad integrations. Record those as future product hypotheses; do not ship dead menu entries. No fixture-backed production UI. Preview availability is honest until the integrated journey is proven.
+List templates do not create per-occurrence lists, run automatically, remove destination extras, or couple checklist completion to chore completion.
 
 ## Acceptance Criteria
 
@@ -76,6 +80,9 @@ Weekly selected-member rotation, due date/time, completion and history persist v
 ### AC: dashboard
 
 Home and Calendar derive upcoming household bill/chore happenings without a second copy or recurrence engine.
+### AC: reusable lists
+
+An authenticated household member can explicitly apply a linked Listus template to an ongoing To buy or To Do list. One transaction adds missing items, restores completed matches, retains active matches and unrelated extras, and creates no duplicates. Same-request retry is read-only after the first commit; a fresh request represents a new click. Source, destination and happening links are restricted to the same Space.
 ### AC: landing
 
 Astro landing at `/` explains Colivius, create/join CTAs reach real app routes; shared Cloudflare routing preserves application deep links and reserved content 404s.
