@@ -10,6 +10,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IIdAndOptionalDbo } from '@sneat/core';
+import { SneatUserService } from '@sneat/auth-core';
 import { ICalendariusSpaceDbo, IResponsibilityOccurrence, IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
 import { CalendariusSpaceService } from '@sneat/extension-calendarius-ui';
 import { ResponsibilityService } from '@sneat/extension-calendarius-ui/responsibility';
@@ -17,7 +18,7 @@ import { SpaceBaseComponent } from '@sneat/space-components';
 import { ContactusSpaceContextService } from '@sneat/extension-contactus';
 import { IContactusSpaceDbo } from '@sneat/extension-contactus-contract';
 import { zipMapBriefsWithIDs } from '@sneat/space-models';
-import { localMidnightInstant } from './chore-contracts';
+import { householdMemberTitle, localMidnightInstant } from './chore-contracts';
 import { EMPTY, forkJoin, map, merge, of, Subject, switchMap } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
 
@@ -94,6 +95,7 @@ import { catchError, takeUntil } from 'rxjs/operators';
   `,
 })
 export class HouseholdDashboardPageComponent extends SpaceBaseComponent {
+  private readonly currentUserService = inject(SneatUserService);
   private readonly calendarius = inject(CalendariusSpaceService);
   private readonly responsibilities = inject(ResponsibilityService);
   private readonly calendariusSpace = signal<IIdAndOptionalDbo<ICalendariusSpaceDbo> | undefined>(undefined);
@@ -190,7 +192,10 @@ export class HouseholdDashboardPageComponent extends SpaceBaseComponent {
   private contactTitle(contactID?: string): string {
     if (!contactID) return 'Needs reassignment';
     const contacts = this.contactusSpace()?.dbo?.contacts;
-    return (contacts ? zipMapBriefsWithIDs(contacts) : [])
-      .find((contact) => contact.id === contactID)?.brief.title ?? 'Housemate';
+    return householdMemberTitle(
+      (contacts ? zipMapBriefsWithIDs(contacts) : [])
+        .find((contact) => contact.id === contactID),
+      this.currentUserService.currentUserID,
+    );
   }
 }

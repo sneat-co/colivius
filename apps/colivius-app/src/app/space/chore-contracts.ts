@@ -1,5 +1,7 @@
 import type { IResponsibilityOccurrence, IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
 import type { IContactWithBrief } from '@sneat/extension-contactus-contract';
+import type { IApplyListTemplateResult } from '@sneat/extension-listus-contract';
+import { listShortID } from '@sneat/extension-listus-runtime';
 
 export function localDateString(date: Date): string {
   const year = date.getFullYear();
@@ -39,6 +41,10 @@ export function responsibilityOccurrenceIdentity(
   return `${spaceID}:${ref.happeningID}:${ref.date}:${ref.slotID}`;
 }
 
+export function destinationListRoute(result: IApplyListTemplateResult): string {
+  return `list/${result.listType}/${listShortID(result.destinationListID, result.listType)}`;
+}
+
 export function activeHouseholdMembers<T extends IContactWithBrief>(
   contacts: readonly T[],
   activeUserIDs: readonly string[],
@@ -51,6 +57,20 @@ export function activeHouseholdMembers<T extends IContactWithBrief>(
       active.has(contact.brief.userID) &&
       contact.brief.roles?.includes('member'),
   );
+}
+
+export function householdMemberTitle(
+  contact?: IContactWithBrief,
+  currentUserID?: string,
+): string {
+  if (!contact) return 'Former housemate';
+  if (currentUserID && contact.brief.userID === currentUserID) return 'You';
+  const name = [contact.brief.names?.firstName, contact.brief.names?.lastName]
+    .filter(Boolean)
+    .join(' ');
+  if (name) return name;
+  const title = contact.brief.title?.trim();
+  return title && !title.includes('@') ? title : 'Housemate';
 }
 
 export function assignmentSummary(

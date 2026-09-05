@@ -21,6 +21,7 @@ import { IonTextarea } from '@ionic/angular/ion-textarea';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { IIdAndOptionalDbo } from '@sneat/core';
+import { SneatUserService } from '@sneat/auth-core';
 import {
   ICalendariusSpaceDbo,
   ICreateScheduledResponsibilityRequest,
@@ -48,18 +49,21 @@ import {
   ApplyListTemplateButtonComponent,
   ListTemplateLinkEditorComponent,
 } from '@sneat/extension-listus-ui';
+import { ListusSpaceService } from '@sneat/extension-listus-runtime';
 import { SpaceBaseComponent } from '@sneat/space-components';
 import { zipMapBriefsWithIDs } from '@sneat/space-models';
 import {
   activeHouseholdMembers,
   assignmentSummary,
+  destinationListRoute,
+  householdMemberTitle,
   localDateString,
   localMidnightInstant,
   nextLocalDateForWeekday,
   responsibilityOccurrenceIdentity,
   weekdayForLocalDate,
 } from './chore-contracts';
-import { EMPTY, map, switchMap } from 'rxjs';
+import { EMPTY, catchError, map, switchMap } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 type ChoreBrief = IHappeningBrief & {
@@ -157,7 +161,11 @@ type ChoreBrief = IHappeningBrief & {
                   <ion-segment-button value="do"><ion-label>Checklist</ion-label></ion-segment-button>
                   <ion-segment-button value="buy"><ion-label>Supplies</ion-label></ion-segment-button>
                 </ion-segment>
-                @if (saving()) {
+                @if (listusLoading()) {
+                  <ion-note>Loading saved household lists…</ion-note>
+                } @else if (listusError()) {
+                  <ion-note color="danger" role="alert">Saved household lists are unavailable. You can still save this chore.</ion-note>
+                } @else if (saving()) {
                   <ion-note>Saving regular-item choices…</ion-note>
                 } @else {
                   <listus-list-template-link-editor
@@ -255,14 +263,19 @@ type ChoreBrief = IHappeningBrief & {
 export class ChoresPageComponent extends SpaceBaseComponent {
   private readonly responsibilityService = inject(ResponsibilityService);
   private readonly calendariusSpaceService = inject(CalendariusSpaceService);
+  private readonly listusSpaceService = inject(ListusSpaceService);
   private readonly selector = inject(ContactsSelectorService);
+  private readonly currentUserService = inject(SneatUserService);
   private readonly contactusSpace = signal<IIdAndOptionalDbo<IContactusSpaceDbo> | undefined>(undefined);
   private readonly calendariusSpace = signal<IIdAndOptionalDbo<ICalendariusSpaceDbo> | undefined>(undefined);
+  private readonly listusSpace = signal<IIdAndOptionalDbo<IListusSpaceDbo> | undefined>(undefined);
 
   protected readonly showForm = signal(false);
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly formError = signal('');
+  protected readonly listusLoading = signal(true);
+  protected readonly listusError = signal('');
   protected readonly saving = signal(false);
   protected readonly completing = signal('');
   protected readonly roster = signal<readonly IContactWithBriefAndSpace[]>([]);
@@ -304,7 +317,7 @@ export class ChoresPageComponent extends SpaceBaseComponent {
       .map(([id, brief]) => ({ id, brief })),
   );
   protected readonly householdLists = computed<readonly IListInfo[]>(() =>
-    ((this.$space()?.dbo as IListusSpaceDbo | undefined)?.listGroups ?? [])
+    (this.listusSpace()?.dbo?.listGroups ?? [])
       .flatMap((group) => group.lists ?? [])
       .filter((list) => !!list.id),
   );
@@ -320,6 +333,30 @@ export class ChoresPageComponent extends SpaceBaseComponent {
         this.contactusSpace.set(value);
         this.restoreDraftRoster();
       });
+    this.spaceIDChanged$.pipe(
+      switchMap((spaceID) => {
+        this.listusSpace.set(undefined);
+        this.listusError.set('');
+        if (!spaceID) {
+          this.listusLoading.set(false);
+          return EMPTY;
+        }
+        this.listusLoading.set(true);
+        return this.listusSpaceService.watchSpaceModuleRecord(spaceID).pipe(
+          catchError(() => {
+            this.listusLoading.set(false);
+            this.listusError.set('Saved household lists could not be loaded.');
+            return EMPTY;
+          }),
+        );
+      }),
+      takeUntil(this.destroyed$),
+    ).subscribe({
+      next: (value) => {
+        this.listusSpace.set(value);
+        this.listusLoading.set(false);
+      },
+    });
     this.spaceIDChanged$.pipe(
       switchMap((spaceID) => {
         this.occurrenceLoadToken++;
@@ -357,14 +394,18 @@ export class ChoresPageComponent extends SpaceBaseComponent {
     const space = this.$space();
     if (!space) return;
     const activeMembers = activeHouseholdMembers(this.members(), this.$space()?.dbo?.userIDs ?? []);
+    const activeMemberIDs = new Set(activeMembers.map((contact) => contact.id));
     const selected = await this.selector.selectMultipleContacts({
       selectedItems: this.roster(),
-      items: signal(activeMembers.map((contact) => ({ ...contact, space }))),
       max: this.mode === 'fixed' ? 1 : undefined,
       componentProps: {
         space,
-        contactRole: 'member',
+        contactRoleID: 'member',
         contactType: 'person',
+        allowCreate: false,
+        excludeContactIDs: this.members()
+          .filter((contact) => !activeMemberIDs.has(contact.id))
+          .map((contact) => contact.id),
         okButtonLabel: 'Use this order',
       },
     });
@@ -525,7 +566,10 @@ export class ChoresPageComponent extends SpaceBaseComponent {
 
   protected contactTitle(contactID?: string): string {
     if (!contactID) return 'Needs reassignment';
-    return this.members().find((contact) => contact.id === contactID)?.brief.title ?? 'Housemate';
+    return householdMemberTitle(
+      this.members().find((contact) => contact.id === contactID),
+      this.currentUserService.currentUserID,
+    );
   }
 
   protected assignmentSummary(spec?: IScheduledResponsibilitySpec): string {
@@ -548,13 +592,16 @@ export class ChoresPageComponent extends SpaceBaseComponent {
   }
 
   protected destinationListUrl(result: IApplyListTemplateResult): string | undefined {
-    return this.spacePageUrl(`list/${result.listType}/${result.destinationListID}`);
+    return this.spacePageUrl(destinationListRoute(result));
   }
 
   protected completionActor(item: IResponsibilityOccurrence): string {
     const userID = item.completion?.completedBy;
     if (!userID) return this.contactTitle(item.assignedContactID);
-    return this.members().find((contact) => contact.brief.userID === userID)?.brief.title ?? 'A housemate';
+    return householdMemberTitle(
+      this.members().find((contact) => contact.brief.userID === userID),
+      this.currentUserService.currentUserID,
+    );
   }
 
   private draftKey(spaceID: string): string {

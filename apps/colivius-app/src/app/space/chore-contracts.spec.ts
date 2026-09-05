@@ -2,6 +2,8 @@ import type { IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-
 import {
   activeHouseholdMembers,
   assignmentSummary,
+  destinationListRoute,
+  householdMemberTitle,
   localDateString,
   localMidnightInstant,
   nextLocalDateForWeekday,
@@ -33,6 +35,13 @@ describe('Colivius chore policy', () => {
       .toBe('Rotates: Alice → Bob → Charlie → …');
   });
 
+  it('uses household names without exposing raw account identifiers', () => {
+    expect(householdMemberTitle({ id: 'alice', brief: { type: 'person', title: 'alice@example.test', userID: 'u1' } }, 'u1')).toBe('You');
+    expect(householdMemberTitle({ id: 'bob', brief: { type: 'person', title: 'bob@example.test', names: { firstName: 'Bob' } } })).toBe('Bob');
+    expect(householdMemberTitle({ id: 'former', brief: { type: 'person', title: 'former@example.test' } })).toBe('Housemate');
+    expect(householdMemberTitle()).toBe('Former housemate');
+  });
+
   it('formats a household-local date without a UTC day shift', () => {
     const date = new Date(2026, 8, 5, 23, 30);
     expect(localDateString(date)).toBe('2026-09-05');
@@ -51,6 +60,13 @@ describe('Colivius chore policy', () => {
     expect(responsibilityOccurrenceIdentity('house-1', {
       happeningID: 'bins', date: '2026-09-09', slotID: 'weekly', start: '09:00', end: '10:00',
     })).not.toBe('house-1:bathroom:2026-09-09:weekly');
+  });
+
+  it('opens an applied template destination by its route short ID', () => {
+    expect(destinationListRoute({
+      sourceListID: 'do!cleaning-template', destinationListID: 'buy!groceries', listType: 'buy',
+      added: [], restored: [], unchanged: [], disposition: 'applied',
+    })).toBe('list/buy/groceries');
   });
 
   it('keeps a non-Saturday starting date aligned with its recurrence weekday', () => {
