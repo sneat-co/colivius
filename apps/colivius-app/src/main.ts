@@ -8,7 +8,6 @@ import {
   provideRolesByType,
 } from '@sneat/app';
 import type { SneatApp } from '@sneat/core';
-import { SneatApiBaseUrl } from '@sneat/api-public';
 import { authRoutes } from '@sneat/auth-ui';
 import { provideContactus } from '@sneat/extension-contactus';
 import { App } from './app/app';
@@ -20,14 +19,6 @@ bootstrapApplication(App, {
   providers: [
     provideZonelessChangeDetection(),
     ...getStandardSneatProviders(coliviusAppEnvironmentConfig),
-    ...(coliviusAppEnvironmentConfig.production
-      ? []
-      : [
-          {
-            provide: SneatApiBaseUrl,
-            useValue: 'https://sneat-api.dev.localhost:4310/v0/',
-          },
-        ]),
     ...provideContactus(),
     provideAppInfo({ appId: 'colivius' as SneatApp, appTitle: 'Colivius' }),
     provideRouter([...appRoutes, ...authRoutes]),
