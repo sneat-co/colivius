@@ -10,7 +10,7 @@ Canonical index of all plans in this repository. Each plan is a single Markdown 
 
 | Plan | Status | Source | Date | Owner |
 |---|---|---|---|---|
-| [shared-household-mvp](shared-household-mvp.md) | Draft | shared-household | 2026-09-05 | alex |
+| [shared-household-mvp](shared-household-mvp.md) | Executing | shared-household | 2026-09-05 | alex |
 
 ## Recently Closed
 

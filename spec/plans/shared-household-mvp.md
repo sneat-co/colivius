@@ -1,11 +1,11 @@
 ---
 format: https://specscore.md/plan-specification
-status: Draft
+status: Executing
 ---
 
 # Plan: Colivius shared household MVP
 
-**Status:** Draft
+**Status:** Executing
 **Source Feature:** shared-household
 **Date:** 2026-09-05
 **Owner:** alex
@@ -23,6 +23,8 @@ Use isolated WB worktrees for product presentation, generic Space classification
 
 ### Task 1: Establish household and membership contracts
 
+**Id:** household-contracts
+
 **Verifies:** shared-household#ac:household
 **Status:** planning
 
@@ -30,12 +32,16 @@ Implement generic groupKind in existing shared models/create/read paths, propaga
 
 ### Task 2: Build Colivius application foundation
 
+**Id:** app-foundation
+
 **Verifies:** shared-household#ac:navigation, shared-household#ac:household
-**Status:** planning
+**Status:** in_progress
 
 Adapt current Angular/Ionic composition patterns, auth and Space navigation. Own UX, five tabs, household chooser/create/join, More/Housemates. Test deep links, failure states and auth draft preservation.
 
 ### Task 3: Integrate Bills and dashboard
+
+**Id:** bills-integration
 
 **Verifies:** shared-household#ac:bills, shared-household#ac:dashboard
 **Status:** planning
@@ -44,19 +50,25 @@ Wait for agreed published Splitus/Calendarius/Debtus exports; consume exact cont
 
 ### Task 4: Implement generic rotating responsibility and Chores
 
+**Id:** chores
+
 **Verifies:** shared-household#ac:chores, shared-household#ac:dashboard
-**Status:** planning
+**Status:** in_progress
 
 Extend Calendarius if the contract audit supports it; reusable rotation plus occurrence completion/history, existing recurrence projection and HTTPS authority. Test weekly sequence, time boundaries, retries, member removal refusal/handling and cross-user visibility.
 
 ### Task 5: Strategy and Astro landing
 
+**Id:** strategy-landing
+
 **Verifies:** shared-household#ac:strategy, shared-household#ac:landing
-**Status:** planning
+**Status:** in_progress
 
 Source-linked focused competitive analysis informs a bills-first marketing page. Use shared Astro chrome and edge routing. Build and verify responsive render, CTA route destinations and reserved-path behavior.
 
 ### Task 6: Integrated real-backend journey and landing receipts
+
+**Id:** integrated-journey
 
 **Verifies:** shared-household#ac:journey, shared-household#ac:household, shared-household#ac:bills, shared-household#ac:chores, shared-household#ac:dashboard
 **Status:** planning
