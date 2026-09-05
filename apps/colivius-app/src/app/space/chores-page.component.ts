@@ -27,10 +27,8 @@ import {
   IResponsibilityOccurrence,
   IScheduledResponsibilitySpec,
 } from '@sneat/extension-calendarius-contract';
-import {
-  CalendariusSpaceService,
-  ResponsibilityService,
-} from '@sneat/extension-calendarius-ui';
+import { CalendariusSpaceService } from '@sneat/extension-calendarius-ui';
+import { ResponsibilityService } from '@sneat/extension-calendarius-ui/responsibility';
 import {
   IContactusSpaceDbo,
   IContactWithBriefAndSpace,
@@ -91,7 +89,7 @@ type ChoreBrief = IHappeningBrief & {
     ApplyListTemplateButtonComponent,
     ListTemplateLinkEditorComponent,
   ],
-  providers: [CalendariusSpaceService, ContactsSelectorService, ResponsibilityService],
+  providers: [CalendariusSpaceService, ContactsSelectorService],
   template: `
     <ion-header><ion-toolbar><ion-title>Chores</ion-title></ion-toolbar></ion-header>
     <ion-content class="ion-padding">

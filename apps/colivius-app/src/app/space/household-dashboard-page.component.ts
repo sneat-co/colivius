@@ -11,7 +11,8 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IIdAndOptionalDbo } from '@sneat/core';
 import { ICalendariusSpaceDbo, IResponsibilityOccurrence, IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
-import { CalendariusSpaceService, ResponsibilityService } from '@sneat/extension-calendarius-ui';
+import { CalendariusSpaceService } from '@sneat/extension-calendarius-ui';
+import { ResponsibilityService } from '@sneat/extension-calendarius-ui/responsibility';
 import { SpaceBaseComponent } from '@sneat/space-components';
 import { ContactusSpaceContextService } from '@sneat/extension-contactus';
 import { IContactusSpaceDbo } from '@sneat/extension-contactus-contract';
@@ -34,7 +35,7 @@ import { catchError, takeUntil } from 'rxjs/operators';
     IonSpinner,
     RouterLink,
   ],
-  providers: [CalendariusSpaceService, ResponsibilityService],
+  providers: [CalendariusSpaceService],
   template: `<ion-header
       ><ion-toolbar
         ><ion-title>Household Home</ion-title></ion-toolbar
