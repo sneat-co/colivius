@@ -4,6 +4,8 @@ import {
   calendariusRoutes,
 } from '@sneat/extension-calendarius';
 import { provideContactus } from '@sneat/extension-contactus';
+import { provideListus } from '@sneat/extension-listus-runtime';
+import { listusRoutes } from '@sneat/extension-listus-ui';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
 import { SpaceService } from '@sneat/space-services';
 import { HouseholdTabsComponent } from './household-tabs.component';
@@ -16,6 +18,7 @@ export const coliviusSpaceRoutes: Route[] = [
       SpaceService,
       ...provideContactus(),
       ...provideCalendarius(),
+      ...provideListus(),
     ],
     component: HouseholdTabsComponent,
     children: [
@@ -49,6 +52,7 @@ export const coliviusSpaceRoutes: Route[] = [
         data: { title: 'Chores' },
       },
       ...calendariusRoutes,
+      ...listusRoutes,
       {
         path: 'more',
         loadComponent: () =>

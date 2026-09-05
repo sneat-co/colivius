@@ -2,6 +2,7 @@ import type { IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-
 import {
   activeHouseholdMembers,
   assignmentSummary,
+  localDateString,
 } from './chore-contracts';
 
 describe('Colivius chore policy', () => {
@@ -26,5 +27,10 @@ describe('Colivius chore policy', () => {
     };
     expect(assignmentSummary(spec, (id) => id[0].toUpperCase() + id.slice(1)))
       .toBe('Rotates: Alice → Bob → Charlie → …');
+  });
+
+  it('formats a household-local date without a UTC day shift', () => {
+    const date = new Date(2026, 8, 5, 23, 30);
+    expect(localDateString(date)).toBe('2026-09-05');
   });
 });

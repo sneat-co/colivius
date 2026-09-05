@@ -58,6 +58,7 @@ import {
                 labelPlacement="stacked"
                 autocomplete="organization"
                 placeholder="12 Oak Street"
+                [disabled]="isSubmitting()"
                 [(ngModel)]="title"
                 (ngModelChange)="saveDraft()"
             /></ion-item>
@@ -76,7 +77,7 @@ import {
                 {{ isAuthenticated() ? 'Create household' : 'Continue to sign in' }}
               }</ion-button
             >
-            <ion-button expand="block" fill="clear" routerLink="/home"
+            <ion-button expand="block" fill="clear" routerLink="/home" [disabled]="isSubmitting()"
               >Cancel</ion-button
             >
           </ion-card-content></ion-card
@@ -117,6 +118,7 @@ export class NewHouseholdPageComponent {
   }
 
   protected continue(): void {
+    if (this.isSubmitting()) return;
     this.title = this.title.trim();
     if (!this.title) return;
     this.saveDraft();

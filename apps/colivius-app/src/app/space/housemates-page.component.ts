@@ -18,6 +18,7 @@ import { IIdAndOptionalDbo } from '@sneat/core';
 import { SpaceBaseComponent } from '@sneat/space-components';
 import { zipMapBriefsWithIDs } from '@sneat/space-models';
 import { SneatUserService } from '@sneat/auth-core';
+import { takeUntil } from 'rxjs/operators';
 
 @Component({
   selector: 'colivius-housemates-page',
@@ -55,13 +56,24 @@ import { SneatUserService } from '@sneat/auth-core';
         @if (selfMember()) {
           <ion-card class="leave-card"><ion-card-content>
             <h2>Leaving this household?</h2>
-            <p>Your Sneat account and personal data stay with you. The shared household and its history continue.</p>
+            <p>Your Sneat platform account and personal data stay with you. The shared household and its history continue.</p>
+            @if (isLastMember()) {
+              <p><ion-note color="warning">Invite another housemate before leaving so the household can continue.</ion-note></p>
+            } @else if (reviewingLeave()) {
+              <div class="leave-review" role="group" aria-label="Confirm leaving household">
+                <p>You are about to leave <strong>{{ householdTitle() }}</strong>. You will lose access to its shared bills, chores and history.</p>
+                <ion-button fill="clear" [disabled]="leaving()" (click)="reviewingLeave.set(false)">Keep membership</ion-button>
+                <ion-button color="danger" [disabled]="leaving()" (click)="leaveHousehold()">
+                  @if (leaving()) { <ion-spinner name="crescent" /> } @else { Confirm leave }
+                </ion-button>
+              </div>
+            }
             @if (leaveError()) {
               <p role="alert"><ion-note color="danger">{{ leaveError() }}</ion-note></p>
             }
-            <ion-button color="danger" fill="outline" [disabled]="leaving()" (click)="leaveHousehold()">
-              @if (leaving()) { <ion-spinner name="crescent" /> } @else { Leave household }
-            </ion-button>
+            @if (!reviewingLeave()) {
+              <ion-button color="danger" fill="outline" [disabled]="leaving() || isLastMember()" (click)="reviewingLeave.set(true)">Leave household</ion-button>
+            }
           </ion-card-content></ion-card>
         }
       </main>
@@ -70,6 +82,7 @@ import { SneatUserService } from '@sneat/auth-core';
     .housemates { max-width: 48rem; margin: 0 auto; }
     .leave-card { margin-top: 2rem; }
     .leave-card h2 { margin-top: 0; font-size: 1.1rem; }
+    .leave-review { border-left: .25rem solid var(--ion-color-danger); padding-left: 1rem; }
     ion-spinner { margin-right: .5rem; }
   `,
 })
@@ -90,9 +103,12 @@ export class HousematesPageComponent extends SpaceBaseComponent {
   });
   protected readonly leaving = signal(false);
   protected readonly leaveError = signal('');
+  protected readonly reviewingLeave = signal(false);
   protected readonly selfMember = computed(() =>
     this.members()?.find((member) => member.brief.userID === this.currentUserService.currentUserID),
   );
+  protected readonly isLastMember = computed(() => (this.$space()?.dbo?.userIDs?.length ?? 0) <= 1);
+  protected readonly householdTitle = computed(() => this.$space()?.brief?.title || 'this household');
 
   constructor() {
     super();
@@ -101,16 +117,16 @@ export class HousematesPageComponent extends SpaceBaseComponent {
       this.spaceIDChanged$,
       this.spaceDboChanged$,
     );
-    context.contactusSpaceContext$.subscribe(this.contactusSpace.set);
+    context.contactusSpaceContext$.pipe(takeUntil(this.destroyed$)).subscribe(this.contactusSpace.set);
   }
 
   protected leaveHousehold(): void {
     const spaceID = this.$spaceID();
     const contactID = this.selfMember()?.id;
-    if (!spaceID || !contactID || this.leaving()) return;
+    if (!spaceID || !contactID || this.leaving() || !this.reviewingLeave() || this.isLastMember()) return;
     this.leaving.set(true);
     this.leaveError.set('');
-    this.contactService.removeSpaceMember({ spaceID, contactID }).subscribe({
+    this.contactService.removeSpaceMember({ spaceID, contactID }).pipe(takeUntil(this.destroyed$)).subscribe({
       next: () => {
         this.leaving.set(false);
         void this.router.navigate(['/home'], { replaceUrl: true });

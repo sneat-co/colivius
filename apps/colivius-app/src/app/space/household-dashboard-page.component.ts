@@ -13,6 +13,12 @@ import { IIdAndOptionalDbo } from '@sneat/core';
 import { ICalendariusSpaceDbo, IResponsibilityOccurrence, IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
 import { CalendariusSpaceService, HappeningService } from '@sneat/extension-calendarius-ui';
 import { SpaceBaseComponent } from '@sneat/space-components';
+import { ContactusSpaceContextService } from '@sneat/extension-contactus';
+import { IContactusSpaceDbo } from '@sneat/extension-contactus-contract';
+import { zipMapBriefsWithIDs } from '@sneat/space-models';
+import { localDateString } from './chore-contracts';
+import { EMPTY, forkJoin, map, merge, of, Subject, switchMap } from 'rxjs';
+import { catchError, takeUntil } from 'rxjs/operators';
 
 @Component({
   selector: 'colivius-household-dashboard-page',
@@ -51,6 +57,11 @@ import { SpaceBaseComponent } from '@sneat/space-components';
           </ion-card-content></ion-card>
         } @else if (choresLoading()) {
           <ion-card data-state="loading"><ion-card-content><h2>Chores due</h2><ion-spinner name="crescent" /> Loading…</ion-card-content></ion-card>
+        } @else if (choresError()) {
+          <ion-card data-state="error"><ion-card-content><h2>Chores due</h2>
+            <ion-note color="danger" role="alert">{{ choresError() }}</ion-note>
+            <p><ion-button size="small" fill="outline" (click)="retryChores()">Try again</ion-button></p>
+          </ion-card-content></ion-card>
         } @else if (nextChore(); as chore) {
           <ion-card><ion-card-content><h2>Next chore</h2>
             <p><strong>{{ chore.title }}</strong></p>
@@ -86,17 +97,20 @@ export class HouseholdDashboardPageComponent extends SpaceBaseComponent {
   private readonly happenings = inject(HappeningService);
   private readonly calendariusSpace = signal<IIdAndOptionalDbo<ICalendariusSpaceDbo> | undefined>(undefined);
   private readonly upcoming = signal<Record<string, IResponsibilityOccurrence | undefined>>({});
+  private readonly retryChoresRequest = new Subject<void>();
+  private readonly contactusSpace = signal<IIdAndOptionalDbo<IContactusSpaceDbo> | undefined>(undefined);
   protected readonly choreProviderAvailable = signal(
     typeof this.happenings.listResponsibilityOccurrences === 'function',
   );
   protected readonly choresLoading = signal(true);
+  protected readonly choresError = signal('');
   protected readonly nextChore = computed(() => {
     const items = Object.entries(this.calendariusSpace()?.dbo?.recurringHappenings ?? {})
       .flatMap(([id, brief]) => {
         const spec = (brief as typeof brief & { responsibility?: IScheduledResponsibilitySpec }).responsibility;
         const occurrence = this.upcoming()[id];
         return spec && occurrence
-          ? [{ title: spec.title, occurrence, assigned: occurrence.assignedContactID ? 'Assigned to a housemate' : 'Needs reassignment' }]
+          ? [{ title: spec.title, occurrence, assigned: this.contactTitle(occurrence.assignedContactID) }]
           : [];
       });
     return items.sort((a, b) => a.occurrence.ref.start.localeCompare(b.occurrence.ref.start))[0];
@@ -104,18 +118,38 @@ export class HouseholdDashboardPageComponent extends SpaceBaseComponent {
 
   constructor() {
     super();
-    this.spaceIDChanged$.subscribe((spaceID) => {
-      if (!spaceID || !this.choreProviderAvailable()) {
-        this.choresLoading.set(false);
-        return;
-      }
-      this.calendarius.watchSpaceModuleRecord(spaceID).subscribe({
+    const contactContext = new ContactusSpaceContextService(
+      this.destroyed$, this.spaceIDChanged$, this.spaceDboChanged$,
+    );
+    contactContext.contactusSpaceContext$.pipe(takeUntil(this.destroyed$)).subscribe(this.contactusSpace.set);
+    merge(
+      this.spaceIDChanged$,
+      this.retryChoresRequest.pipe(map(() => this.$spaceID())),
+    ).pipe(
+      switchMap((spaceID) => {
+        this.calendariusSpace.set(undefined);
+        this.upcoming.set({});
+        this.choresError.set('');
+        if (!spaceID || !this.choreProviderAvailable()) {
+          this.choresLoading.set(false);
+          return EMPTY;
+        }
+        this.choresLoading.set(true);
+        return this.calendarius.watchSpaceModuleRecord(spaceID).pipe(
+          map((value) => ({ spaceID, value })),
+          catchError(() => {
+            this.choresLoading.set(false);
+            this.choresError.set('Upcoming chores could not be loaded.');
+            return EMPTY;
+          }),
+        );
+      }),
+      takeUntil(this.destroyed$),
+    ).subscribe({
         next: (value) => {
-          this.calendariusSpace.set(value);
-          this.loadOccurrences(spaceID);
+          this.calendariusSpace.set(value.value);
+          this.loadOccurrences(value.spaceID);
         },
-        error: () => this.choresLoading.set(false),
-      });
     });
   }
 
@@ -123,21 +157,39 @@ export class HouseholdDashboardPageComponent extends SpaceBaseComponent {
     const chores = Object.entries(this.calendariusSpace()?.dbo?.recurringHappenings ?? {})
       .filter(([, brief]) => !!(brief as typeof brief & { responsibility?: IScheduledResponsibilitySpec }).responsibility);
     if (!chores.length) {
+      this.upcoming.set({});
       this.choresLoading.set(false);
       return;
     }
-    const from = new Date().toISOString().slice(0, 10);
+    const from = localDateString(new Date());
     const until = new Date();
     until.setDate(until.getDate() + 35);
-    const to = until.toISOString().slice(0, 10);
-    for (const [id] of chores) {
-      this.happenings.listResponsibilityOccurrences(spaceID, id, from, to).subscribe({
-        next: (values) => {
-          this.upcoming.update((current) => ({ ...current, [id]: values.find((value) => !value.completion) }));
-          this.choresLoading.set(false);
-        },
-        error: () => this.choresLoading.set(false),
-      });
-    }
+    const to = localDateString(until);
+    this.choresLoading.set(true);
+    this.choresError.set('');
+    forkJoin(chores.map(([id]) =>
+      this.happenings.listResponsibilityOccurrences(spaceID, id, from, to).pipe(
+        map((values) => ({ id, value: values.find((value) => !value.completion), failed: false })),
+        catchError(() => of({ id, value: undefined, failed: true })),
+      ),
+    )).pipe(takeUntil(this.destroyed$)).subscribe((entries) => {
+      if (this.$spaceID() !== spaceID) return;
+      this.upcoming.set(Object.fromEntries(entries.map(({ id, value }) => [id, value])));
+      this.choresLoading.set(false);
+      if (entries.some(({ failed }) => failed)) {
+        this.choresError.set('Upcoming chore turns could not be loaded.');
+      }
+    });
+  }
+
+  protected retryChores(): void {
+    this.retryChoresRequest.next();
+  }
+
+  private contactTitle(contactID?: string): string {
+    if (!contactID) return 'Needs reassignment';
+    const contacts = this.contactusSpace()?.dbo?.contacts;
+    return (contacts ? zipMapBriefsWithIDs(contacts) : [])
+      .find((contact) => contact.id === contactID)?.brief.title ?? 'Housemate';
   }
 }

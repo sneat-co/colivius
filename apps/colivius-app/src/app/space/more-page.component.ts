@@ -31,6 +31,14 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
             >Housemates</ion-label
           ></ion-item
         >
+        <ion-item button routerLink="../lists">
+          <ion-icon name="cart-outline" slot="start" />
+          <ion-label>Shopping</ion-label>
+        </ion-item>
+        <ion-item button routerLink="../lists">
+          <ion-icon name="checkbox-outline" slot="start" />
+          <ion-label>To do lists</ion-label>
+        </ion-item>
       </ion-list></ion-content
     >`,
 })
