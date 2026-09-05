@@ -4,6 +4,7 @@ import {
   assignmentSummary,
   localDateString,
   localMidnightInstant,
+  responsibilityOccurrenceIdentity,
 } from './chore-contracts';
 
 describe('Colivius chore policy', () => {
@@ -39,5 +40,14 @@ describe('Colivius chore policy', () => {
     const instant = localMidnightInstant(new Date(2026, 8, 5, 23, 30));
     expect(instant).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     expect(new Date(instant).toISOString()).toBe(instant);
+  });
+
+  it('keeps completion retries unique across household and chore occurrences', () => {
+    expect(responsibilityOccurrenceIdentity('house-1', {
+      happeningID: 'bathroom', date: '2026-09-09', slotID: 'weekly', start: '09:00', end: '10:00',
+    })).toBe('house-1:bathroom:2026-09-09:weekly');
+    expect(responsibilityOccurrenceIdentity('house-1', {
+      happeningID: 'bins', date: '2026-09-09', slotID: 'weekly', start: '09:00', end: '10:00',
+    })).not.toBe('house-1:bathroom:2026-09-09:weekly');
   });
 });

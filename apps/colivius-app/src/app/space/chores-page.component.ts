@@ -23,6 +23,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { IIdAndOptionalDbo } from '@sneat/core';
 import {
   ICalendariusSpaceDbo,
+  ICreateScheduledResponsibilityRequest,
   IHappeningBrief,
   IResponsibilityOccurrence,
   IScheduledResponsibilitySpec,
@@ -54,6 +55,7 @@ import {
   assignmentSummary,
   localDateString,
   localMidnightInstant,
+  responsibilityOccurrenceIdentity,
 } from './chore-contracts';
 import { EMPTY, map, switchMap } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -190,11 +192,14 @@ type ChoreBrief = IHappeningBrief & {
                 } @else if (occurrences()[chore.id]; as occurrence) {
                   <p><strong>{{ occurrence.ref.date }}</strong> · {{ contactTitle(occurrence.assignedContactID) }}</p>
                   @if (occurrence.needsReassignment) {
-                    <ion-note color="warning">Choose an active housemate before this turn can be completed.</ion-note>
+                    <ion-note color="warning">This turn needs reassignment because its housemate has left.</ion-note>
                   } @else {
-                  <ion-button size="small" [disabled]="!!occurrence.completion || completing() === occurrence.ref.date + ':' + occurrence.ref.slotID" (click)="complete(occurrence)">
+                  <ion-button size="small" [disabled]="!!occurrence.completion || completing() === occurrenceIdentity(occurrence)" (click)="complete(occurrence)">
                     {{ occurrence.completion ? 'Completed' : 'Mark done' }}
                   </ion-button>
+                  @if (completionErrors()[occurrenceIdentity(occurrence)]; as error) {
+                    <ion-note color="danger" role="alert">{{ error }} Retry Mark done to safely try again.</ion-note>
+                  }
                   }
                 } @else {
                   <ion-note>No upcoming turn in the next 35 days.</ion-note>
@@ -262,6 +267,7 @@ export class ChoresPageComponent extends SpaceBaseComponent {
   protected readonly occurrences = signal<Record<string, IResponsibilityOccurrence | undefined>>({});
   protected readonly occurrenceLoading = signal<Record<string, boolean>>({});
   protected readonly occurrenceErrors = signal<Record<string, boolean>>({});
+  protected readonly completionErrors = signal<Record<string, string>>({});
   protected readonly recentCompletions = signal<Record<string, readonly IResponsibilityOccurrence[]>>({});
   protected readonly listTemplateLink = signal<IListTemplateHappeningLink | undefined>(undefined);
   protected readonly templateApplied = signal<{ choreID: string; result: IApplyListTemplateResult } | undefined>(undefined);
@@ -273,6 +279,7 @@ export class ChoresPageComponent extends SpaceBaseComponent {
   protected mode: 'fixed' | 'rotating' = 'rotating';
   protected listType: 'buy' | 'do' = 'do';
   private saveRequestID = '';
+  private pendingCreateRequest?: ICreateScheduledResponsibilityRequest;
   private occurrenceLoadToken = 0;
   private readonly completionRequestIDs: Record<string, string> = {};
   private pendingRosterIDs: readonly string[] = [];
@@ -365,13 +372,9 @@ export class ChoresPageComponent extends SpaceBaseComponent {
   protected save(): void {
     const spaceID = this.$spaceID();
     if (!spaceID || !this.canSave() || this.saving()) return;
-    this.saveRequestID ||= crypto.randomUUID();
-    this.saving.set(true);
-    this.formError.set('');
     const link = this.listTemplateLink();
-    this.responsibilityService.createScheduledResponsibility({
+    const requestWithoutID = {
       spaceID,
-      requestID: this.saveRequestID,
       ...(link?.sourceListID && link.destinationListID
         ? { happeningFields: listusHappeningFields(link) }
         : {}),
@@ -387,7 +390,18 @@ export class ChoresPageComponent extends SpaceBaseComponent {
           rosterContactIDs: this.roster().map((contact) => contact.id),
         },
       },
-    }).subscribe({
+    };
+    const previousPayload = this.pendingCreateRequest
+      ? JSON.stringify({ ...this.pendingCreateRequest, requestID: undefined })
+      : '';
+    const currentPayload = JSON.stringify(requestWithoutID);
+    if (!this.pendingCreateRequest || previousPayload !== currentPayload) {
+      this.saveRequestID = crypto.randomUUID();
+      this.pendingCreateRequest = { ...requestWithoutID, requestID: this.saveRequestID };
+    }
+    this.saving.set(true);
+    this.formError.set('');
+    this.responsibilityService.createScheduledResponsibility(this.pendingCreateRequest).subscribe({
       next: () => {
         this.saving.set(false);
         this.showForm.set(false);
@@ -396,11 +410,13 @@ export class ChoresPageComponent extends SpaceBaseComponent {
         this.roster.set([]);
         this.listTemplateLink.set(undefined);
         this.saveRequestID = '';
+        this.pendingCreateRequest = undefined;
         sessionStorage.removeItem(this.draftKey(spaceID));
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.formError.set(error instanceof Error ? error.message : 'The chore could not be saved.');
+        const message = error instanceof Error ? error.message : 'The chore could not be saved.';
+        this.formError.set(`${message} Retry unchanged, or edit the form to start a new attempt.`);
       },
     });
   }
@@ -443,9 +459,10 @@ export class ChoresPageComponent extends SpaceBaseComponent {
   protected complete(occurrence: IResponsibilityOccurrence): void {
     const spaceID = this.$spaceID();
     if (!spaceID) return;
-    const key = occurrence.ref.date + ':' + occurrence.ref.slotID;
+    const key = responsibilityOccurrenceIdentity(spaceID, occurrence.ref);
     if (this.completing()) return;
     this.completionRequestIDs[key] ||= crypto.randomUUID();
+    this.completionErrors.update((current) => ({ ...current, [key]: '' }));
     this.completing.set(key);
     this.responsibilityService.completeResponsibilityOccurrence({
       spaceID, requestID: this.completionRequestIDs[key], ref: occurrence.ref,
@@ -453,13 +470,21 @@ export class ChoresPageComponent extends SpaceBaseComponent {
       next: () => {
         this.completing.set('');
         delete this.completionRequestIDs[key];
+        this.completionErrors.update((current) => ({ ...current, [key]: '' }));
         this.loadOccurrences(spaceID);
       },
       error: (error: unknown) => {
         this.completing.set('');
-        this.loadError.set(error instanceof Error ? error.message : 'Completion could not be saved.');
+        this.completionErrors.update((current) => ({
+          ...current,
+          [key]: error instanceof Error ? error.message : 'Completion could not be saved.',
+        }));
       },
     });
+  }
+
+  protected occurrenceIdentity(occurrence: IResponsibilityOccurrence): string {
+    return responsibilityOccurrenceIdentity(this.$spaceID() ?? '', occurrence.ref);
   }
 
   protected onModeChanged(): void {

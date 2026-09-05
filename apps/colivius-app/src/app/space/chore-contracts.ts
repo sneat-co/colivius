@@ -1,4 +1,4 @@
-import type { IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
+import type { IResponsibilityOccurrence, IScheduledResponsibilitySpec } from '@sneat/extension-calendarius-contract';
 import type { IContactWithBrief } from '@sneat/extension-contactus-contract';
 
 export function localDateString(date: Date): string {
@@ -10,6 +10,13 @@ export function localDateString(date: Date): string {
 
 export function localMidnightInstant(date: Date): string {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
+}
+
+export function responsibilityOccurrenceIdentity(
+  spaceID: string,
+  ref: IResponsibilityOccurrence['ref'],
+): string {
+  return `${spaceID}:${ref.happeningID}:${ref.date}:${ref.slotID}`;
 }
 
 export function activeHouseholdMembers<T extends IContactWithBrief>(
