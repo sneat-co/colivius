@@ -12,6 +12,26 @@ export function localMidnightInstant(date: Date): string {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
 }
 
+const weekdays: readonly IScheduledResponsibilitySpec['weekday'][] = [
+  'su', 'mo', 'tu', 'we', 'th', 'fr', 'sa',
+];
+
+export function weekdayForLocalDate(value: string): IScheduledResponsibilitySpec['weekday'] {
+  const [year, month, day] = value.split('-').map(Number);
+  return weekdays[new Date(year, month - 1, day).getDay()];
+}
+
+export function nextLocalDateForWeekday(
+  value: string,
+  weekday: IScheduledResponsibilitySpec['weekday'],
+): string {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  const distance = (weekdays.indexOf(weekday) - date.getDay() + 7) % 7;
+  date.setDate(date.getDate() + distance);
+  return localDateString(date);
+}
+
 export function responsibilityOccurrenceIdentity(
   spaceID: string,
   ref: IResponsibilityOccurrence['ref'],

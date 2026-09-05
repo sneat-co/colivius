@@ -55,7 +55,9 @@ import {
   assignmentSummary,
   localDateString,
   localMidnightInstant,
+  nextLocalDateForWeekday,
   responsibilityOccurrenceIdentity,
+  weekdayForLocalDate,
 } from './chore-contracts';
 import { EMPTY, map, switchMap } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -119,13 +121,13 @@ type ChoreBrief = IHappeningBrief & {
                 <ion-item><ion-input label="Chore" labelPlacement="stacked" placeholder="Bathroom cleaning" [disabled]="saving()" [(ngModel)]="title" /></ion-item>
                 <ion-item><ion-textarea label="Notes (optional)" labelPlacement="stacked" autoGrow [disabled]="saving()" [(ngModel)]="description" /></ion-item>
                 <ion-item>
-                  <ion-select label="Repeats every" labelPlacement="stacked" [disabled]="saving()" [(ngModel)]="weekday">
+                  <ion-select label="Repeats every" labelPlacement="stacked" [disabled]="saving()" [(ngModel)]="weekday" (ngModelChange)="onWeekdayChanged($event)">
                     @for (day of weekdays; track day.value) {
                       <ion-select-option [value]="day.value">{{ day.label }}</ion-select-option>
                     }
                   </ion-select>
                 </ion-item>
-                <ion-item><ion-input type="date" label="Starting" labelPlacement="stacked" [disabled]="saving()" [(ngModel)]="firstDate" /></ion-item>
+                <ion-item><ion-input type="date" label="Starting" labelPlacement="stacked" [disabled]="saving()" [(ngModel)]="firstDate" (ngModelChange)="onFirstDateChanged($event)" /></ion-item>
                 <ion-item><ion-input type="time" label="Due at" labelPlacement="stacked" [disabled]="saving()" [(ngModel)]="startTime" /></ion-item>
               </ion-list>
               <ion-segment [(ngModel)]="mode" [disabled]="saving()" (ionChange)="onModeChanged()" aria-label="Assignment">
@@ -273,7 +275,7 @@ export class ChoresPageComponent extends SpaceBaseComponent {
   protected readonly templateApplied = signal<{ choreID: string; result: IApplyListTemplateResult } | undefined>(undefined);
   protected title = '';
   protected description = '';
-  protected weekday: IScheduledResponsibilitySpec['weekday'] = 'sa';
+  protected weekday: IScheduledResponsibilitySpec['weekday'] = weekdayForLocalDate(localDateString(new Date()));
   protected firstDate = localDateString(new Date());
   protected startTime = '10:00';
   protected mode: 'fixed' | 'rotating' = 'rotating';
@@ -491,6 +493,14 @@ export class ChoresPageComponent extends SpaceBaseComponent {
     if (this.mode === 'fixed' && this.roster().length > 1) {
       this.roster.set(this.roster().slice(0, 1));
     }
+  }
+
+  protected onWeekdayChanged(weekday: IScheduledResponsibilitySpec['weekday']): void {
+    this.firstDate = nextLocalDateForWeekday(this.firstDate, weekday);
+  }
+
+  protected onFirstDateChanged(firstDate: string): void {
+    if (firstDate) this.weekday = weekdayForLocalDate(firstDate);
   }
 
   protected onListTypeChanged(): void {

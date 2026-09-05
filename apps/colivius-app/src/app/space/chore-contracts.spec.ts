@@ -4,7 +4,9 @@ import {
   assignmentSummary,
   localDateString,
   localMidnightInstant,
+  nextLocalDateForWeekday,
   responsibilityOccurrenceIdentity,
+  weekdayForLocalDate,
 } from './chore-contracts';
 
 describe('Colivius chore policy', () => {
@@ -49,5 +51,11 @@ describe('Colivius chore policy', () => {
     expect(responsibilityOccurrenceIdentity('house-1', {
       happeningID: 'bins', date: '2026-09-09', slotID: 'weekly', start: '09:00', end: '10:00',
     })).not.toBe('house-1:bathroom:2026-09-09:weekly');
+  });
+
+  it('keeps a non-Saturday starting date aligned with its recurrence weekday', () => {
+    expect(weekdayForLocalDate('2026-09-07')).toBe('mo');
+    expect(nextLocalDateForWeekday('2026-09-07', 'sa')).toBe('2026-09-12');
+    expect(nextLocalDateForWeekday('2026-09-07', 'mo')).toBe('2026-09-07');
   });
 });
