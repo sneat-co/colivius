@@ -144,16 +144,16 @@ type ChoreBrief = IHappeningBrief & {
                 </ion-button>
                 @for (person of roster(); track person.id; let turn = $index) {
                   <ion-chip>
-                    {{ mode === 'rotating' ? (turn + 1) + '. ' : '' }}{{ person.brief.title }}
+                    {{ mode === 'rotating' ? (turn + 1) + '. ' : '' }}{{ memberTitle(person) }}
                     @if (mode === 'rotating') {
-                      <ion-button fill="clear" size="small" aria-label="Move {{ person.brief.title }} earlier" [disabled]="saving() || turn === 0" (click)="moveMember(turn, -1)">↑</ion-button>
-                      <ion-button fill="clear" size="small" aria-label="Move {{ person.brief.title }} later" [disabled]="saving() || turn === roster().length - 1" (click)="moveMember(turn, 1)">↓</ion-button>
+                      <ion-button fill="clear" size="small" aria-label="Move {{ memberTitle(person) }} earlier" [disabled]="saving() || turn === 0" (click)="moveMember(turn, -1)">↑</ion-button>
+                      <ion-button fill="clear" size="small" aria-label="Move {{ memberTitle(person) }} later" [disabled]="saving() || turn === roster().length - 1" (click)="moveMember(turn, 1)">↓</ion-button>
                     }
                   </ion-chip>
                 }
               </div>
               @if (mode === 'rotating' && roster().length > 1) {
-                <p class="turn-preview">Turns repeat in this order, starting with {{ roster()[0].brief.title }}.</p>
+                <p class="turn-preview">Turns repeat in this order, starting with {{ memberTitle(roster()[0]) }}.</p>
               }
               <section class="regular-items">
                 <h3>Regular items (optional)</h3>
@@ -566,10 +566,11 @@ export class ChoresPageComponent extends SpaceBaseComponent {
 
   protected contactTitle(contactID?: string): string {
     if (!contactID) return 'Needs reassignment';
-    return householdMemberTitle(
-      this.members().find((contact) => contact.id === contactID),
-      this.currentUserService.currentUserID,
-    );
+    return this.memberTitle(this.members().find((contact) => contact.id === contactID));
+  }
+
+  protected memberTitle(contact?: IContactWithBriefAndSpace): string {
+    return householdMemberTitle(contact, this.currentUserService.currentUserID);
   }
 
   protected assignmentSummary(spec?: IScheduledResponsibilitySpec): string {
