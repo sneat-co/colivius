@@ -8,8 +8,7 @@
     "check": "astro check",
     "build:landing": "astro check && astro build",
     "build:app": "pnpm --dir .. exec nx run colivius-app:build",
-    "build": "pnpm run build:app && astro check && astro build && node scripts/assemble-app.mjs",
-    "test:worker": "node --test scripts/worker.test.mjs"
+    "build": "pnpm run build:app && astro check && astro build && node scripts/assemble-app.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",
