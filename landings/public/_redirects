@@ -1,0 +1,9 @@
+# colivius.com routing, served by Cloudflare Workers static assets with NO
+# Worker script (wrangler.jsonc has no `main`).
+#   /                     -> landing home (dist/landing.html)
+#   any path with a file  -> that file
+#   any other path        -> Angular app shell (dist/index.html), 200, URL kept
+#                            (assets.not_found_handling = single-page-application)
+# `/` rewrites to `/landing`, not `/landing.html` (that answers 307 under html_handling).
+/          /landing   200
+/landing   /          301
