@@ -113,6 +113,9 @@ export class NewHouseholdPageComponent {
       void this.router.navigate(['/login'], {
         fragment: '/new-household',
         queryParams: {
+          // First-time visitors arrive here from a signup-at-submit form, so
+          // open the shared login form on its Sign up tab.
+          mode: 'sign-up',
           reason: 'Sign in to create your household',
           reasonDetail: 'Your household name is saved.',
         },
