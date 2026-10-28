@@ -1,4 +1,7 @@
 overrides:
+  # The published Contactus contract declares a workspace media peer; resolve it
+  # to the real published package so consumers do not need a local copy.
+  '@sneat/extension-media-contract': 0.1.1
   # zone.js is already fully dropped here (no devDependency, no resolution
   # anywhere in the lockfile). This override is defense-in-depth for the
   # canonical extension template: @angular/core, @ionic/angular, and
