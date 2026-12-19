@@ -1,11 +1,11 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Implementing
 ---
 
 # Feature: Shared household MVP
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=explore) | [Edit](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=edit) | [Ask question](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=ask) | [Request change](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=explore) | [Edit](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=edit) | [Ask question](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=ask) | [Request change](https://specscore.studio/app/github.com/sneat-co/colivius/spec/features/shared-household?op=request-change) |
 **Status:** Implementing
 **Source Ideas:** —
 
@@ -106,4 +106,4 @@ Current source-linked competitor/DIY analysis ranks at most five differentiators
 9. How should the final household manager transfer responsibility or close a home? Existing Contactus prevents removal of the last user, but last-manager succession is not resolved by that guard. Do not invent automatic ownership transfer or household deletion in this MVP.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

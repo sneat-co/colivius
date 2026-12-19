@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Executing
 ---
 
@@ -80,4 +80,4 @@ Extend Playwright, use isolated emulator data through actual HTTPS writes and me
 See the owning [Feature Open Questions](../features/shared-household/README.md#open-questions).
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*
